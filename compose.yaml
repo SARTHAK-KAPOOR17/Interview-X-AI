@@ -1,0 +1,33 @@
+# Without keys:  docker compose up --build
+# With keys:     docker compose --env-file .env.local up --build
+name: interviewx
+
+services:
+  web:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-}
+    env_file:
+      - path: .env.local
+        required: false
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    init: true
+    restart: unless-stopped
+
+  # The web app does not call the two services below yet.
+  express:
+    build: server/express-backend
+    ports:
+      - "127.0.0.1:${EXPRESS_PORT:-4000}:4000"
+    init: true
+    restart: unless-stopped
+
+  fastapi:
+    build: server/fastapi-ai-service
+    ports:
+      - "127.0.0.1:${FASTAPI_PORT:-8000}:8000"
+    init: true
+    restart: unless-stopped

@@ -1,0 +1,22 @@
+# Only what the web app build needs. Secrets and local files stay out of the image.
+.git
+.github
+.claude
+.old-coding-practice
+.env*
+.next
+**/node_modules
+public/pyodide
+server
+supabase
+docs
+tests
+scratch
+content
+*.md
+/*.jpg
+/*.txt
+/test-*.mjs
+Dockerfile
+.dockerignore
+compose.yaml
