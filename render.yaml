@@ -1,0 +1,36 @@
+services:
+  # 1. Express Backend Service
+  - type: web
+    name: interviewx-express-backend
+    runtime: node
+    plan: starter
+    region: oregon
+    rootDir: server/express-backend
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+
+  # 2. FastAPI AI Intelligence Microservice
+  - type: web
+    name: interviewx-fastapi-ai
+    runtime: python
+    plan: starter
+    region: oregon
+    rootDir: server/fastapi-ai-service
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port 8000
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: GEMINI_API_KEY
+        sync: false
