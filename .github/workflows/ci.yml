@@ -37,5 +37,6 @@ jobs:
       - run: docker compose build
       # Fails unless every container reports healthy.
       - run: docker compose up --wait --wait-timeout 90
+      - run: bash nginx/check.sh http://localhost:3000
       - if: failure()
         run: docker compose logs
