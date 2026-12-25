@@ -52,6 +52,8 @@ flowchart TB
         Voice["Voice client"]
     end
 
+    Nginx["Nginx (in Docker)<br/>compression, caching,<br/>security headers, limits"]
+
     subgraph Next["Next.js 16 server"]
         Proxy["proxy.ts<br/>sign-in check"]
         API["Route handlers<br/>/api/*"]
@@ -63,15 +65,16 @@ flowchart TB
     Gemini["Google Gemini"]
     Judge0["Judge0"]
 
-    UI --> Proxy
-    UI --> API
+    UI --> Nginx
+    Nginx --> Proxy
+    Nginx --> API
     UI --> Runner
     API --> Engine
     API --> Guard
     Engine --> Supabase
     Engine --> Gemini
     Guard --> Judge0
-    Voice -->|"short-lived token"| API
+    Voice -->|"short-lived token"| Nginx
     Voice <-->|"live audio"| Gemini
 ```
 
@@ -135,7 +138,7 @@ flowchart LR
 | AI | Google Gemini, Gemini Live, MediaPipe |
 | Data | Supabase (Postgres with row-level security, Auth, Storage) |
 | Code execution | Web Workers, Pyodide, Judge0 |
-| Quality and delivery | Node test runner, ESLint, GitHub Actions, Docker |
+| Quality and delivery | Node test runner, ESLint, GitHub Actions, Docker, Nginx |
 
 ## Getting started
 
@@ -153,7 +156,7 @@ Open <http://localhost:3000>. Coding practice, aptitude practice and the crisis 
 
 ### Run with Docker
 
-Docker starts the web app and both companion services, with no Node.js needed on your computer.
+Docker starts Nginx, the web app and both companion services, with no Node.js needed on your computer.
 
 ```bash
 docker compose up --build
@@ -161,7 +164,7 @@ docker compose up --build
 
 | Service | Address |
 |---|---|
-| Web app | <http://localhost:3000> |
+| Web app, through Nginx | <http://localhost:3000> |
 | Express | <http://localhost:4000/health> |
 | FastAPI | <http://localhost:8000/health> |
 
@@ -172,6 +175,23 @@ docker compose --env-file .env.local up --build
 ```
 
 The `NEXT_PUBLIC_` values become part of the web image when it is built, so rebuild after changing them. The other keys are read when the container starts and are not stored in the image. To use other ports, set `WEB_PORT`, `EXPRESS_PORT` or `FASTAPI_PORT`.
+
+### Nginx
+
+In Docker, Nginx is the only way to reach the web app. The settings are in [`nginx/templates/default.conf.template`](nginx/templates/default.conf.template).
+
+| Job | Setting |
+|---|---|
+| Compression | gzip for pages, scripts, API replies and the Python runtime |
+| Caching | Scripts, the Python runtime and the avatar are kept in Nginx. Pages and API replies are not, because the app checks sign-in on every request. |
+| Security headers | Content security policy, no framing, no content type guessing, camera and microphone for this site only |
+| Request limits | For each visitor, 30 page requests and 10 API requests a second, with room for short bursts. Requests can be 2 MB, or 6 MB for resumes. |
+
+If you connect the app to a new outside service from the browser, add its address to the `Content-Security-Policy` line. To check a running stack:
+
+```bash
+bash nginx/check.sh http://localhost:3000
+```
 
 ## Configuration
 
@@ -196,7 +216,7 @@ npx eslint src tests     # lint
 npm run build            # production build
 ```
 
-GitHub Actions runs all four on every pull request, and also builds and starts the Docker containers. Tests for C, C++ and Java are skipped on computers without those compilers.
+GitHub Actions runs all four on every pull request, and also builds and starts the Docker containers and checks the Nginx rules. Tests for C, C++ and Java are skipped on computers without those compilers.
 
 The `test-*.mjs` scripts in the root folder check a running app. Some of them make real Gemini calls and need an API key.
 

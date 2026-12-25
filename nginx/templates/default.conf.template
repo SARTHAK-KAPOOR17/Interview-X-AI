@@ -1,0 +1,158 @@
+# Nginx fills in ${WEB_UPSTREAM} and ${NGINX_LOCAL_RESOLVERS} when the container starts.
+
+resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+
+upstream web {
+    zone web 64k;
+    # "resolve" follows the web container when it is recreated with a new address.
+    server ${WEB_UPSTREAM} resolve;
+    keepalive 32;
+    # Shorter than the 5 seconds after which Node closes idle connections.
+    keepalive_timeout 4s;
+}
+
+proxy_cache_path /tmp/assets levels=1:2 keys_zone=assets:5m max_size=500m inactive=7d use_temp_path=off;
+
+limit_req_zone $binary_remote_addr zone=pages:10m rate=30r/s;
+limit_req_zone $binary_remote_addr zone=api:10m rate=10r/s;
+limit_conn_zone $binary_remote_addr zone=connections:10m;
+limit_req_status 429;
+limit_conn_status 429;
+
+# Workers follow the policy of their own script. Only they may use eval, which running a candidate's JavaScript needs.
+map $uri $script_eval {
+    default                     "'wasm-unsafe-eval'";
+    ~^/(_next/static|coding)/   "'unsafe-eval'";
+}
+
+# Assets: ask the app for gzip once, keep that copy, and unpack it for the few clients without gzip.
+# Everything else: Nginx compresses, not Node.
+map $uri $upstream_encoding {
+    default                                       "";
+    ~^/(_next/static|pyodide|mediapipe|avatar)/   "gzip";
+}
+
+# Only for limits set here. The app sends its own Retry-After, and empty values are not sent.
+map "$status$upstream_status" $retry_after {
+    default "";
+    429     "5";
+}
+
+server {
+    listen 8080;
+    server_tokens off;
+
+    # Slow or oversized requests are dropped before they reach the app.
+    client_header_timeout 10s;
+    client_body_timeout 15s;
+    client_max_body_size 2m;
+    # Supabase sign-in cookies are large.
+    large_client_header_buffers 4 16k;
+    limit_conn connections 60;
+
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css text/x-component application/javascript text/javascript application/json image/svg+xml;
+
+    # No location below may use add_header or proxy_set_header, because that would drop all of the ones set here.
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(self), microphone=(self), display-capture=(), geolocation=()" always;
+    # jsDelivr serves the code editor. The other hosts are sign-in and data (Supabase), voice (Gemini) and the avatar (Simli).
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' $script_eval https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.simli.ai wss://api.simli.ai https://*.livekit.cloud wss://*.livekit.cloud; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    add_header Retry-After $retry_after always;
+    add_header X-Cache $upstream_cache_status;
+
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    # Replaced, never appended: the app trusts the first address for its own limits, and visitors can send this header too.
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header Accept-Encoding $upstream_encoding;
+    proxy_hide_header X-Powered-By;
+    proxy_connect_timeout 5s;
+    # Sign-in cookies can make the response headers large.
+    proxy_buffer_size 16k;
+    proxy_buffers 8 16k;
+
+    location = /nginx-health {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # Pages are never cached here: the app checks sign-in on each request, and a new release needs new pages.
+    location / {
+        limit_req zone=pages burst=100 nodelay;
+        # Next.js streams parts of a page as they become ready.
+        proxy_buffering off;
+        proxy_pass http://web;
+    }
+
+    location /api/ {
+        limit_req zone=api burst=40 nodelay;
+        # Planning an interview tries several Gemini models in turn.
+        proxy_read_timeout 120s;
+        error_page 413 @too_large;
+        error_page 429 @too_many;
+        error_page 502 504 =503 @unavailable;
+        proxy_pass http://web;
+    }
+
+    # Resumes can be 5 MB. The extra space lets the app answer files just over the limit itself.
+    location ~ ^/api/(interview/resume/start|resumes/upload)$ {
+        limit_req zone=api burst=40 nodelay;
+        client_max_body_size 6m;
+        proxy_read_timeout 120s;
+        error_page 413 @too_large;
+        error_page 429 @too_many;
+        error_page 502 504 =503 @unavailable;
+        proxy_pass http://web;
+    }
+
+    # File names contain a hash of the content, so these never change.
+    location /_next/static/ {
+        proxy_cache assets;
+        proxy_cache_key $uri;
+        proxy_cache_lock on;
+        proxy_cache_use_stale error timeout updating;
+        proxy_ignore_headers Vary;
+        gunzip on;
+        proxy_pass http://web;
+    }
+
+    # Large files with fixed names: the Python runtime, the face model and the avatar. After a minute Nginx asks the
+    # app whether they changed. Browsers ask Nginx every time and usually get a short "not modified".
+    location ~ ^/(pyodide|mediapipe|avatar)/ {
+        proxy_cache assets;
+        proxy_cache_key $uri;
+        proxy_cache_valid 200 1m;
+        proxy_cache_revalidate on;
+        proxy_cache_lock on;
+        proxy_cache_use_stale error timeout updating;
+        proxy_ignore_headers Vary Cache-Control;
+        gunzip on;
+        proxy_pass http://web;
+    }
+
+    # The app's own code reads errors as JSON. Its own error answers pass through unchanged.
+    location @too_large {
+        default_type application/json;
+        return 413 '{"error":"The request is too large."}';
+    }
+    location @too_many {
+        default_type application/json;
+        return 429 '{"error":"Too many requests. Try again in a few seconds."}';
+    }
+    location @unavailable {
+        default_type application/json;
+        return 503 '{"error":"The app is not available right now. Try again in a minute."}';
+    }
+}

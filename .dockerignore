@@ -8,6 +8,7 @@
 **/node_modules
 public/pyodide
 server
+nginx
 supabase
 docs
 tests
