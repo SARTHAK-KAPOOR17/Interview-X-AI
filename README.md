@@ -135,7 +135,7 @@ flowchart LR
 | AI | Google Gemini, Gemini Live, MediaPipe |
 | Data | Supabase (Postgres with row-level security, Auth, Storage) |
 | Code execution | Web Workers, Pyodide, Judge0 |
-| Quality | Node test runner, ESLint, GitHub Actions |
+| Quality and delivery | Node test runner, ESLint, GitHub Actions, Docker |
 
 ## Getting started
 
@@ -150,6 +150,28 @@ npm run dev
 ```
 
 Open <http://localhost:3000>. Coding practice, aptitude practice and the crisis simulator work without any keys.
+
+### Run with Docker
+
+Docker starts the web app and both companion services, with no Node.js needed on your computer.
+
+```bash
+docker compose up --build
+```
+
+| Service | Address |
+|---|---|
+| Web app | <http://localhost:3000> |
+| Express | <http://localhost:4000/health> |
+| FastAPI | <http://localhost:8000/health> |
+
+If you have filled in `.env.local`, pass it to the build as well:
+
+```bash
+docker compose --env-file .env.local up --build
+```
+
+The `NEXT_PUBLIC_` values become part of the web image when it is built, so rebuild after changing them. The other keys are read when the container starts and are not stored in the image. To use other ports, set `WEB_PORT`, `EXPRESS_PORT` or `FASTAPI_PORT`.
 
 ## Configuration
 
@@ -174,7 +196,7 @@ npx eslint src tests     # lint
 npm run build            # production build
 ```
 
-GitHub Actions runs all four on every pull request. Tests for C, C++ and Java are skipped on computers without those compilers.
+GitHub Actions runs all four on every pull request, and also builds and starts the Docker containers. Tests for C, C++ and Java are skipped on computers without those compilers.
 
 The `test-*.mjs` scripts in the root folder check a running app. Some of them make real Gemini calls and need an API key.
 
