@@ -1,138 +1,197 @@
-# InterviewX AI — Autonomous Adversarial AI Interview Platform
+# InterviewX AI
 
-InterviewX AI is an autonomous, multi-agent AI technical interview platform designed for Staff, Principal, and Executive engineering talent. It combines forensic CV truth-mapping, real-time avatar voice interrogation, live engineering crisis simulations, and transparent environmental telemetry.
+[![Checks](https://github.com/SARTHAK-KAPOOR17/Interview-X-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/SARTHAK-KAPOOR17/Interview-X-AI/actions/workflows/ci.yml)
 
----
+InterviewX AI is a web app for practising technical interviews. A voice interviewer asks questions based on your resume or target role, and you can also practise coding, aptitude, system design and incident response.
 
-## Key Features & Platform Capabilities
+![InterviewX AI landing page](docs/screenshots/landing.png)
 
-### 1. 15 Core Production Pages
-- **Landing Page (`/`)**: High-conversion cyber-aesthetic landing page highlighting adversarial loops and multi-agent deliberation.
-- **Candidate Dashboard (`/dashboard`)**: Analytics dashboard with percentile rankings, competency radars, truth indices, and session histories.
-- **Resume Upload & Forensic Analysis (`/resume-analysis`)**: Client & server PDF upload with automated claim extraction, technology radar, and user resume vault.
-- **Calibration Engine (`/setup/*`)**: 4-stage configuration:
-  - Role Selection (`/setup/role`): 10 specialized engineering tracks.
-  - Experience Calibration (`/setup/experience`): Entry, Mid, Senior, Staff, Principal, Executive.
-  - Target Compensation Package (`/setup/package`): $120k to $1.2M+ total compensation tiers.
-  - Duration Allocation (`/setup/duration`): 20, 30, 40, 50, and 60 minutes with strict mathematical sum equality.
-  - Configuration Summary (`/setup/summary`): Review blueprints and generate tailored Gemini interview plans.
-- **AI Video Interview Room (`/interview/room`)**:
-  - Realistic AI Avatar with lip-synchronized speech and human-like facial visemes.
-  - Real-time two-way voice conversation (Web Speech API + Web Audio frequency analyzer).
-  - Explicit camera and microphone permission authorization modal.
-  - Authoritative backend session synchronization with turn-locking to prevent competing AI dialogues.
-  - Instant interruption handling (`speechSynthesis.cancel()` + `/api/interview/session/interrupt`).
-  - Seamless connection recovery via session ID.
-- **Engineering Crisis Simulator (`/interview/crisis-simulation`)**:
-  - 9 controlled simulated production incidents (Database Overload, API Latency Spike, Redis Outage, Duplicate Orders, Frontend Deploy Crash, Android Fatal Crash, iOS Memory Leak, AI Hallucination, Kubernetes Pod Failure).
-  - Interactive terminal shell, real-time telemetry gauges (CPU, P99 Latency, Error Rate), investigation tools, and 5-dimension rubric scoring.
-- **Multi-Agent Panel Assessment (`/assessment/panel`)**:
-  - Deliberation by **Tech Lead**, **Software Architect**, and **Hiring Manager**.
-  - Side-by-side analysis of genuine engineering disagreements and multi-perspective variance.
-- **Resume Truth Map™ (`/assessment/truth-map`)**:
-  - Objective 3-tier classification: `Demonstrated`, `Partially demonstrated`, `Not yet demonstrated`.
-  - Evidence-linked probes and missing concept tracking.
-  - Strict ethical non-accusatory guarantee: **zero candidates classified as dishonest**.
-- **Executive Assessment Report (`/assessment/report`)**:
-  - Comprehensive dossier combining composite scores, competency radars, coding evaluation, crisis triage performance, panel feedback, environmental audit log, and 4-week roadmap.
-- **Interview Replay (`/assessment/replay`)**:
-  - Synchronized transcript timestamps, dual-stream simulated video playback, scrubber seeking, and evidence-linked feedback bookmarks.
-- **Personalized Skill Bridge Roadmap (`/roadmap`)**:
-  - 4-week phased learning curriculum bridging identified technical and architectural gaps.
+## Contents
 
----
+[Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Getting started](#getting-started) · [Configuration](#configuration) · [Testing](#testing) · [Project structure](#project-structure) · [Deployment](#deployment)
+
+## Features
+
+| Area | What it does |
+|---|---|
+| **Voice interview** | A live spoken interview through Gemini Live, with captions and an on-screen interviewer. Difficulty follows your answers. Sessions last 20 to 60 minutes and can be resumed after a refresh. |
+| **Resume or role based** | Upload a PDF or DOCX resume, or choose from 10 engineering roles. |
+| **Coding practice** | 2,000 problems across 34 topics with an in-browser editor. JavaScript, TypeScript and Python run in your browser; other languages run through Judge0. |
+| **Aptitude practice** | 10,463 questions in 89 topics, each with a worked answer, plus timed tests. |
+| **System design** | A dedicated interview covering requirements, estimation, scaling and trade-offs. |
+| **Crisis simulator** | 9 simulated production incidents with a terminal, telemetry and a scored decision. |
+| **Assessment** | Feedback from three evaluator roles (Tech Lead, Architect, Hiring Manager), a resume truth map and a full report. |
+
+## Screenshots
+
+| Interview setup | Coding workspace |
+|---|---|
+| ![Choosing a resume or role-based interview](docs/screenshots/interview-setup.png) | ![Two Sum solved, 8 of 8 cases passed](docs/screenshots/coding-workspace.png) |
+
+| Coding problems | Crisis simulator |
+|---|---|
+| ![Coding practice home with 2,000 problems](docs/screenshots/coding-practice.png) | ![Database overload incident with live telemetry](docs/screenshots/crisis-simulation.png) |
+
+| Aptitude topics | Aptitude question |
+|---|---|
+| ![Aptitude home page](docs/screenshots/aptitude.png) | ![A correct answer with its worked solution](docs/screenshots/aptitude-practice.png) |
+
+| System design | Resume truth map (sample data) |
+|---|---|
+| ![System design interview setup](docs/screenshots/system-design.png) | ![Resume claims matched to interview evidence](docs/screenshots/resume-truth-map.png) |
 
 ## Architecture
 
+The Next.js app serves both the pages and the API. Supabase stores the data, and outside services handle AI and code execution.
+
+```mermaid
+flowchart TB
+    subgraph Browser
+        UI["React 19 pages"]
+        Runner["Code runner<br/>JS, TS, Python (Pyodide)"]
+        Voice["Voice client"]
+    end
+
+    subgraph Next["Next.js 16 server"]
+        Proxy["proxy.ts<br/>sign-in check"]
+        API["Route handlers<br/>/api/*"]
+        Engine["Interview engine<br/>planner, sessions, evaluator"]
+        Guard["Rate limits, circuit breakers,<br/>bulkhead"]
+    end
+
+    Supabase[("Supabase<br/>Postgres, Auth, Storage")]
+    Gemini["Google Gemini"]
+    Judge0["Judge0"]
+
+    UI --> Proxy
+    UI --> API
+    UI --> Runner
+    API --> Engine
+    API --> Guard
+    Engine --> Supabase
+    Engine --> Gemini
+    Guard --> Judge0
+    Voice -->|"short-lived token"| API
+    Voice <-->|"live audio"| Gemini
 ```
-                               ┌────────────────────────────────────────┐
-                               │           Next.js 16 (Vercel)          │
-                               │    Tailwind CSS + shadcn + Motion      │
-                               └───────────────────┬────────────────────┘
-                                                   │
-                  ┌────────────────────────────────┼────────────────────────────────┐
-                  ▼                                ▼                                ▼
-     ┌────────────────────────┐       ┌────────────────────────┐       ┌────────────────────────┐
-     │ Render: Express Server │       │ Render: FastAPI AI Svc │       │   Supabase Platform    │
-     │  Sessions & Telemetry  │       │  Gemini & Truth Map    │       │ PostgreSQL + RLS + S3  │
-     └────────────────────────┘       └────────────────────────┘       └────────────────────────┘
+
+### How a voice interview works
+
+The browser talks to Gemini Live directly, using a short-lived token, so the API key never leaves the server.
+
+```mermaid
+sequenceDiagram
+    actor C as Candidate
+    participant B as Browser
+    participant S as Next.js API
+    participant G as Gemini
+    participant D as Supabase
+
+    C->>B: Choose a role or upload a resume
+    B->>S: POST /api/interview/session
+    S->>G: Create a timed plan
+    S->>D: Save the session
+    S-->>B: Session ID and token
+    C->>B: Allow microphone and camera
+    B->>S: POST /api/interview/session/start
+    B->>S: POST /api/ai/voice/token
+    S->>G: Request a short-lived token
+    S-->>B: Token
+    loop Each question
+        G-->>B: Spoken question
+        C->>B: Spoken answer
+        B->>G: Audio
+        B->>S: Save transcript and answer score
+        S->>D: Update the session
+    end
+    B->>S: POST /api/interview/end
+    S-->>B: Interview finished, report available
 ```
 
----
+### How code is run
 
-## Quickstart & Local Setup
+```mermaid
+flowchart LR
+    Code["Candidate's code"] --> Lang{"Language?"}
+    Lang -->|"JavaScript, TypeScript, Python"| Worker["Web Worker<br/>in the browser"]
+    Lang -->|"C, C++, Java and others"| Limit["Rate limit"]
+    Limit --> Bulk["Bulkhead<br/>16 cases at once"]
+    Bulk --> Judge["Judge0"]
+    Worker --> Result["Results per test case"]
+    Judge --> Result
+```
 
-### 1. Prerequisites
-- Node.js v20+ or v24
-- npm or pnpm
+[docs/system-design.md](docs/system-design.md) explains how the app handles several servers, failing services and traffic peaks.
 
-### 2. Environment Configuration
-Copy the template and fill in your keys:
+### Companion services
+
+`server/` contains a small Express service and a FastAPI service. The web app does not call them yet, and some of their endpoints return fixed example values. The app runs fully without them.
+
+## Tech stack
+
+| Layer | Tools |
+|---|---|
+| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4, Framer Motion, Monaco Editor, Three.js |
+| AI | Google Gemini, Gemini Live, MediaPipe |
+| Data | Supabase (Postgres with row-level security, Auth, Storage) |
+| Code execution | Web Workers, Pyodide, Judge0 |
+| Quality | Node test runner, ESLint, GitHub Actions |
+
+## Getting started
+
+You need Node.js 24 or newer.
+
 ```bash
+git clone https://github.com/SARTHAK-KAPOOR17/Interview-X-AI.git
+cd Interview-X-AI
+npm ci
 cp .env.example .env.local
-```
-Add your `GEMINI_API_KEY` from Google AI Studio and Supabase credentials.
-
-The voice interview engine calls Gemini from the server. Apply
-`supabase/migrations/20261126000000_interview_engine_sessions.sql` and set
-`SUPABASE_SECRET_KEY` (or legacy `SUPABASE_SERVICE_ROLE_KEY`) to enable durable,
-refresh-safe session storage in production. Local development can use in-memory
-sessions when the server-only key is not configured; those sessions do not
-survive a server restart. The browser and SSR auth clients use
-`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`).
-
-### 3. Installation & Run
-```bash
-# Install dependencies
-npm install
-
-# Run development server
 npm run dev
-
-# Or build and run production server
-npm run build
-npm run start
 ```
-The application will be live at `http://localhost:3000`.
 
----
+Open <http://localhost:3000>. Coding practice, aptitude practice and the crisis simulator work without any keys.
 
-## Verification Scripts
+## Configuration
 
-The live voice interview integration check requires a running Next.js server and
-a working Gemini API key. It exercises real Gemini calls and never substitutes
-mock interviewer responses:
+Fill in `.env.local` to turn on the remaining features.
+
+| Variable | Needed for |
+|---|---|
+| `GEMINI_API_KEY` | Voice interviews, resume parsing and AI evaluation |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Sign-in and saved progress |
+| `SUPABASE_SECRET_KEY` (server only) | Interview sessions that survive a restart, and shared rate limits |
+| `JUDGE0_API_URL`, `JUDGE0_API_KEY` | Running C, C++, Java and other compiled languages |
+| `SIMLI_API_KEY`, `TAVUS_API_KEY` | Optional photorealistic avatars |
+
+To set up the database, apply the files in `supabase/migrations/` in order. `GET /api/health` returns 200 when the database is reachable and 503 when it is not.
+
+## Testing
 
 ```bash
-# Start the server in one terminal, then run this in another.
-npm run dev
-node test-voice-interview-engine.mjs
+npm test                 # unit and integration tests
+npx tsc --noEmit         # types
+npx eslint src tests     # lint
+npm run build            # production build
 ```
 
-Other existing platform checks:
+GitHub Actions runs all four on every pull request. Tests for C, C++ and Java are skipped on computers without those compilers.
 
-```bash
-# Duration plans & role competency maps
-node test-all-durations-roles.mjs
+The `test-*.mjs` scripts in the root folder check a running app. Some of them make real Gemini calls and need an API key.
 
-# Legacy real-time session flow
-node test-realtime-session.mjs
+## Project structure
 
-# Resume Truth Map & Multi-Agent Deliberation
-node test-multi-agent-truth-map.mjs
-
-# Controlled Production Crisis Scenarios & 5D Rubrics
-node test-crisis-simulator.mjs
-
-# Environment Monitor & Ethical Telemetry
-node test-environment-monitor.mjs
+```
+src/app/            Pages and API routes
+src/components/     UI components
+src/lib/            Interview engine, planning, question banks, resilience
+content/            Source of the coding and aptitude questions
+scripts/            Build and validation scripts for the question banks
+supabase/           Database migrations
+server/             Companion Express and FastAPI services
+tests/              Automated tests
+docs/               Design notes and screenshots
 ```
 
----
+## Deployment
 
-## Production Deployment
-
-Refer to [`DEPLOYMENT.md`](file:///e:/InterviewX%20AI/DEPLOYMENT.md) for full step-by-step instructions:
-- **Frontend**: One-click deployment to Vercel with `vercel.json`.
-- **Backend Services**: Deploy Express and FastAPI services to Render with `render.yaml`.
-- **Database & Storage**: Deploy PostgreSQL tables and storage buckets to Supabase using `supabase/migrations/`.
+[DEPLOYMENT.md](DEPLOYMENT.md) covers Vercel, Render and Supabase.
