@@ -1,7 +1,7 @@
 -- Keep the resumes bucket private and restrict object access to its owner.
 -- The app stores object names as: <auth-user-uuid>/<timestamp>_<safe-filename>
 
-ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+-- Row level security is already on for storage.objects. Supabase owns that table and refuses changes to it.
 
 -- Replace the policy names from the initial schema migration so this can be
 -- safely applied to projects where that migration was partially applied.

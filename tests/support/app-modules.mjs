@@ -13,7 +13,7 @@ const isFile = (url) => { const path = fileURLToPath(url); return existsSync(pat
 registerHooks({
   resolve(specifier, context, next) {
     if (specifier === "server-only") return { url: "data:text/javascript,", shortCircuit: true };
-    if (specifier === "next/server") return next("next/server.js", context);
+    if (specifier === "next/server" || specifier === "next/headers") return next(`${specifier}.js`, context);
     if (fakes.has(specifier)) return next(fakes.get(specifier), context);
     const base = specifier.startsWith("@/") ? new URL(specifier.slice(2), src) : specifier.startsWith(".") && context.parentURL?.startsWith(src.href) ? new URL(specifier, context.parentURL) : null;
     if (!base) return next(specifier, context);

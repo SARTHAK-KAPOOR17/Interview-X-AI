@@ -216,10 +216,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
+      const callbackUrl = new URL("/auth/callback", window.location.origin);
+      callbackUrl.searchParams.set("next", "/resume-analysis");
+      callbackUrl.searchParams.set("flow", "signup");
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
+          emailRedirectTo: callbackUrl.toString(),
           data: {
             full_name: fullName,
           },

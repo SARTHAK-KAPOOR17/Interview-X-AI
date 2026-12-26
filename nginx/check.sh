@@ -15,6 +15,7 @@ has() { case "$2" in *"$3"*) ok "$1" yes yes ;; *) ok "$1" "$2" "*$3*" ;; esac; 
 
 echo "Pages and compression"
 ok "home page loads" "$(status "$base/")" 200
+ok "sign-in returns to the same address" "$(curl -s -m 30 -o body -w '%{redirect_url}' "$base/auth/callback?error=access_denied")" "$base/login?error=oauth_cancelled"
 ok "pages are compressed" "$(header Content-Encoding -H 'Accept-Encoding: gzip' "$base/")" gzip
 ok "pages are not cached by Nginx" "$(header X-Cache "$base/")" ""
 ok "server details are hidden" "$(header X-Powered-By "$base/")$(header Server "$base/")" nginx

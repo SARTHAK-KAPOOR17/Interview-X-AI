@@ -25,12 +25,8 @@ This guide details the exact steps to deploy InterviewX AI across Vercel, Render
 ## 1. Supabase Setup (Database & Storage)
 
 1. Create a new Supabase project at [supabase.com](https://supabase.com).
-2. Open the **SQL Editor** and run the initial migration:
-   - File: `supabase/migrations/20261125000000_interviewx_initial_schema.sql`
-   - This provisions all 17 tables (`users`, `resumes`, `interviews`, `evaluations`, `crisis_scenarios`, etc.), triggers, and RLS policies.
-3. Open **Storage** in the Supabase Dashboard:
-   - Create a private bucket named `resumes`.
-   - Set max file size to 10MB (`application/pdf`).
+2. Apply all files in `supabase/migrations/` as described in the [README](README.md#connect-supabase). They create the tables, the permissions and the private `resumes` bucket, so nothing has to be created by hand.
+3. Under **Authentication > URL Configuration**, set the site URL to your public address and add `https://your-address/**` to the redirect URLs.
 4. Note your API credentials:
    - Project URL (`NEXT_PUBLIC_SUPABASE_URL`)
    - Publishable key (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; legacy projects may use `NEXT_PUBLIC_SUPABASE_ANON_KEY`)

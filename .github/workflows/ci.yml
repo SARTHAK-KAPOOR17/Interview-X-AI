@@ -42,6 +42,25 @@ jobs:
       - run: docker compose run --rm -v "$PWD/monitoring:/rules:ro" -w /rules --entrypoint promtool prometheus test rules alerts.test.yml
       - if: failure()
         run: docker compose --profile monitoring logs
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Applies every migration to an empty database.
+      - run: npx --yes supabase@3.8.0 start -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - name: Check permissions
+        run: |
+          npx --yes supabase@3.8.0 status -o json > status.json
+          export NEXT_PUBLIC_SUPABASE_URL=$(jq -r .API_URL status.json)
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(jq -r .PUBLISHABLE_KEY status.json)
+          export SUPABASE_SECRET_KEY=$(jq -r .SECRET_KEY status.json)
+          node supabase/check.mjs --write
   kubernetes:
     runs-on: ubuntu-latest
     timeout-minutes: 15
