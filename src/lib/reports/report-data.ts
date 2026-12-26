@@ -39,7 +39,7 @@ const systemDesignAdvice: Record<keyof typeof systemDesignWeights, string> = {
 type RawEvidence = { category?: string; score?: number; evidence?: string; weight?: number };
 type RawTurn = { id?: string; role?: string; speaker?: string; text?: string; timestamp?: string };
 type RawState = {
-  activePlan?: { planMetadata?: { candidateName?: string; roleName?: string; interviewMode?: string }; rounds?: Array<{ name?: string; questions?: Array<{ questionText?: string }> }> };
+  activePlan?: { planMetadata?: { candidateName?: string; roleName?: string; interviewMode?: string; candidateContext?: { topSkills?: unknown } }; rounds?: Array<{ name?: string; questions?: Array<{ questionText?: string }> }> };
   evaluationEvidence?: RawEvidence[];
   evaluationSectionScores?: Array<{ sectionName?: string; score?: number; evidence?: string[] }>;
   evaluationFindings?: Array<{ question?: string; answerEvidence?: string; gap?: string; conceptToReview?: string; recommendedPractice?: string }>;
@@ -84,6 +84,8 @@ export interface InterviewReportRecord {
   areas: Array<{ name: string; score: number | null; answers: number }>;
   finalLevel: { level: number; name: string } | null;
   turns: Array<{ id: string; role: string; speaker: string; text: string; timestamp: string }>;
+  /** Skills found in the resume that this interview was based on. */
+  resumeSkills: string[];
 }
 
 function normalizeCategory(input: string | undefined): keyof typeof categoryWeights | null {
@@ -187,6 +189,7 @@ export function toInterviewReport(row: SessionRow): InterviewReportRecord {
       text: turn.text || "",
       timestamp: turn.timestamp || "",
     })).filter((turn) => turn.text),
+    resumeSkills: Array.isArray(meta?.candidateContext?.topSkills) ? meta.candidateContext.topSkills.filter((skill): skill is string => typeof skill === "string" && Boolean(skill.trim())) : [],
   };
 }
 

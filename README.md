@@ -20,7 +20,7 @@ InterviewX AI is a web app for practising technical interviews. A voice intervie
 | **Aptitude practice** | 10,463 questions in 89 topics, each with a worked answer, plus timed tests. |
 | **System design** | A dedicated interview covering requirements, estimation, scaling and trade-offs. |
 | **Crisis simulator** | 9 simulated production incidents with a terminal, telemetry and a scored decision. |
-| **Assessment** | Feedback from three evaluator roles (Tech Lead, Architect, Hiring Manager), a resume truth map and a full report. |
+| **Assessment** | A full report with evidence for each score, a replay of the conversation, a resume truth map that compares your resume skills with your answers, and a practice roadmap. |
 
 ## Screenshots
 

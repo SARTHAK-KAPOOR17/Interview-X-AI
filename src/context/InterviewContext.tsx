@@ -57,14 +57,6 @@ export interface InterviewDuration {
 export type InterviewMode = "technical" | "system-design";
 export type InterviewDifficulty = "Standard" | "Advanced" | "Extreme" | "Principal";
 
-export interface CrisisStatus {
-  incidentTitle: string;
-  resolved: boolean;
-  actionsTaken: string[];
-  stressScore: number;
-  mitigationTimeSec: number;
-}
-
 export interface PanelMember {
   id: string;
   name: string;
@@ -79,7 +71,6 @@ export interface PanelMember {
 interface InterviewContextType {
   resume: CandidateResume;
   setResume: (resume: CandidateResume) => void;
-  loadSampleResume: () => void;
   selectedRole: JobRole;
   setSelectedRole: (role: JobRole) => void;
   selectedExperience: ExperienceLevel;
@@ -93,14 +84,6 @@ interface InterviewContextType {
   selectedDifficulty: InterviewDifficulty;
   setSelectedDifficulty: (difficulty: InterviewDifficulty) => void;
   panel: PanelMember[];
-  crisisStatus: {
-    incidentTitle: string;
-    resolved: boolean;
-    actionsTaken: string[];
-    stressScore: number;
-    mitigationTimeSec: number;
-  };
-  setCrisisStatus: React.Dispatch<React.SetStateAction<CrisisStatus>>;
   activePlan: InterviewPlan | null;
   setActivePlan: (plan: InterviewPlan | null) => void;
   generatePlan: () => Promise<InterviewPlan | null>;
@@ -399,14 +382,6 @@ export function InterviewProvider({ children }: { children: React.ReactNode }) {
   const [activePlan, setActivePlan] = useState<InterviewPlan | null>(null);
   const [isGeneratingPlan, setIsGeneratingPlan] = useState<boolean>(false);
 
-  const [crisisStatus, setCrisisStatus] = useState<CrisisStatus>({
-    incidentTitle: "P0 OUTAGE: Payment Settlement Pipeline Thread Pool Exhaustion",
-    resolved: true,
-    actionsTaken: ["Traffic rerouted to secondary EU region", "Circuit breaker tripped on payment-db-primary", "Connection pool scaled 3x with jitter"],
-    stressScore: 91,
-    mitigationTimeSec: 84,
-  });
-
   // Load state from localStorage
   useEffect(() => {
     let active = true;
@@ -454,10 +429,6 @@ export function InterviewProvider({ children }: { children: React.ReactNode }) {
       // Ignore
     }
   }, [resume, selectedRole, selectedExperience, selectedSalary, selectedDuration, selectedInterviewMode, selectedDifficulty, activePlan]);
-
-  const loadSampleResume = () => {
-    setResume(defaultResume);
-  };
 
   const generatePlan = useCallback(async (): Promise<InterviewPlan | null> => {
     setIsGeneratingPlan(true);
@@ -507,7 +478,6 @@ export function InterviewProvider({ children }: { children: React.ReactNode }) {
       value={{
         resume,
         setResume,
-        loadSampleResume,
         selectedRole,
         setSelectedRole,
         selectedExperience,
@@ -521,8 +491,6 @@ export function InterviewProvider({ children }: { children: React.ReactNode }) {
         selectedDifficulty,
         setSelectedDifficulty,
         panel,
-        crisisStatus,
-        setCrisisStatus,
         activePlan,
         setActivePlan,
         generatePlan,

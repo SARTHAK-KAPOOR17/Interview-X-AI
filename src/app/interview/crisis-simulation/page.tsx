@@ -43,7 +43,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 
 export default function CrisisSimulationPage() {
   const router = useRouter();
-  const { crisisStatus, setCrisisStatus, selectedRole, resume } = useInterview();
+  const { resume } = useInterview();
 
   // Active scenario state (default to database-overload or matching role)
   const [activeScenarioId, setActiveScenarioId] = useState<string>("database-overload");
@@ -223,12 +223,12 @@ export default function CrisisSimulationPage() {
     try {
       const payload = {
         scenarioId: activeScenarioId,
-        candidateName: resume?.candidateName || "Alex Rivera",
+        candidateName: resume?.candidateName || "Candidate",
         timeTakenSeconds: scenario.slaWindowSeconds - timeLeft,
-        candidateRootCause: candidateRootCause || "Identified root cause through telemetry inspection and diagnostic tool logs.",
-        mitigationActions: appliedMitigations.length > 0 ? appliedMitigations : ["Triage traffic shedding", "Resource isolation"],
-        tradeOffsStated: candidateTradeOffs || "Balanced temporary operational degradation against total customer checkout shutdown.",
-        recoveryStrategyStated: candidateRecoveryStrategy || "Enforced automated circuit breaking and persistent database guardrails.",
+        candidateRootCause: candidateRootCause,
+        mitigationActions: appliedMitigations,
+        tradeOffsStated: candidateTradeOffs,
+        recoveryStrategyStated: candidateRecoveryStrategy,
         terminalCommandHistory: commandHistory,
         resolved: isResolved,
       };
@@ -243,14 +243,6 @@ export default function CrisisSimulationPage() {
         const data = await res.json();
         setEvaluationResult(data.evaluation);
 
-        // Update Interview Context
-        setCrisisStatus({
-          incidentTitle: scenario.title,
-          resolved: isResolved,
-          actionsTaken: payload.mitigationActions,
-          stressScore: data.evaluation.overallScore,
-          mitigationTimeSec: payload.timeTakenSeconds,
-        });
       }
     } catch (err) {
       console.warn("Crisis evaluation submission error:", err);
@@ -259,8 +251,8 @@ export default function CrisisSimulationPage() {
     }
   };
 
-  const handleProceedToDeliberation = () => {
-    router.push("/assessment/panel");
+  const handleFinish = () => {
+    router.push("/dashboard");
   };
 
   return (
@@ -744,9 +736,9 @@ export default function CrisisSimulationPage() {
                     variant="gradient"
                     size="md"
                     className="w-full font-bold cursor-pointer"
-                    onClick={handleProceedToDeliberation}
+                    onClick={handleFinish}
                   >
-                    Proceed to Panel Assessment & Deliberation &rarr;
+                    Finish and go to dashboard
                   </Button>
                 </div>
               </div>

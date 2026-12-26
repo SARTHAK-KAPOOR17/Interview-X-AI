@@ -83,7 +83,7 @@ export default function ResumeHistoryModal({
               <UploadCloud className="w-8 h-8 text-slate-500 mx-auto" />
               <div className="text-sm font-semibold text-slate-300">No Resumes in Secure Vault</div>
               <p className="text-xs text-slate-500 max-w-xs mx-auto">
-                Upload a PDF resume from the analysis page to begin forensic CV truth-mapping.
+                Upload a PDF resume from the analysis page and it will appear here.
               </p>
             </div>
           ) : (
@@ -108,10 +108,6 @@ export default function ResumeHistoryModal({
 
                     <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400 font-mono">
                       <span>{(item.file_size / 1024).toFixed(1)} KB</span>
-                      <span>•</span>
-                      <span className="text-cyan-300 font-semibold">{typeof item.truth_score === "number" ? `Truth: ${item.truth_score}%` : "No evaluation"}</span>
-                      <span>•</span>
-                      <span className="text-emerald-400">{item.verified_claims_count ?? "—"} Verified</span>
                       <span>•</span>
                       <span className="text-slate-500">
                         {new Date(item.created_at).toLocaleDateString()}

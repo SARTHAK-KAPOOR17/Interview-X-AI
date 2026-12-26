@@ -14,27 +14,9 @@
       "count": 1
     }
   },
-  "src/app/assessment/replay/page.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    }
-  },
-  "src/app/assessment/truth-map/page.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
   "src/app/resume-analysis/page.tsx": {
     "react/jsx-no-comment-textnodes": {
       "count": 1
-    }
-  },
-  "src/lib/assessment/multi-agent-evaluator.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
     }
   },
   "src/lib/crisis/crisis-evaluator.ts": {
