@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+
+rule_files: [/etc/prometheus/alerts.yml]
+
+scrape_configs:
+  # The names work in Docker Compose and in Kubernetes. DNS lists every copy of the web app, so new ones are found.
+  - job_name: web
+    dns_sd_configs:
+      - { names: [web], type: A, port: 9464, refresh_interval: 10s }
+  - job_name: express
+    static_configs: [{ targets: ["express:4000"] }]
+  - job_name: fastapi
+    static_configs: [{ targets: ["fastapi:8000"] }]

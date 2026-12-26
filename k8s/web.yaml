@@ -34,9 +34,11 @@ spec:
           imagePullPolicy: IfNotPresent
           ports:
             - { name: http, containerPort: 3000 }
+            - { name: metrics, containerPort: 9464 }
           env:
             # Kubernetes sets HOSTNAME to the pod name, and Next.js would then listen on that address only.
             - { name: HOSTNAME, value: 0.0.0.0 }
+            - { name: METRICS_PORT, value: "9464" }
           envFrom:
             # Optional, so that the app also starts without keys.
             - secretRef: { name: interviewx-secrets, optional: true }

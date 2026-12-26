@@ -1,0 +1,16 @@
+# Adds Prometheus and Grafana next to the app: kubectl apply -k monitoring
+# Grafana needs a secret first: kubectl -n interviewx create secret generic grafana-admin --from-literal=password=...
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: interviewx
+resources: [k8s.yaml]
+# A change in one of these files restarts the pod that uses it.
+configMapGenerator:
+  - name: prometheus-config
+    files: [prometheus.yml, alerts.yml]
+  - name: grafana-datasource
+    files: [grafana/datasource.yml]
+  - name: grafana-provider
+    files: [grafana/dashboards.yml]
+  - name: grafana-dashboard
+    files: [grafana/interviewx.json]
