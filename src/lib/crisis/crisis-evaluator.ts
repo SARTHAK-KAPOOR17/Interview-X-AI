@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { GeminiService } from "@/lib/gemini";
+import { readScore } from "@/lib/interview-engine/adaptive";
 import { CRISIS_SCENARIOS, CrisisScenario } from "./crisis-scenarios";
 
 export interface CandidateCrisisSubmission {
@@ -33,6 +34,21 @@ export interface CrisisEvaluationResult {
   evaluatedAt: string;
   resolved: boolean;
   mitigationTimeSec: number;
+}
+
+const MAX_SCORES: Array<[DimensionScore["dimension"], number]> = [
+  ["Root Cause Analysis", 25],
+  ["Prioritization", 20],
+  ["Technical Correctness", 20],
+  ["Trade-offs", 20],
+  ["Recovery Strategy", 15],
+];
+
+/** Share of the important words of the expected answer that the candidate used. Half of them is enough for full marks. */
+function coverage(written: string, expected: string) {
+  const wanted = [...new Set(expected.toLowerCase().match(/[a-z0-9_]{5,}/g) || [])];
+  const text = written.toLowerCase();
+  return wanted.length ? Math.min(1, wanted.filter((word) => text.includes(word)).length / wanted.length * 2) : 0;
 }
 
 export class CrisisEvaluator {
@@ -84,6 +100,8 @@ CANDIDATE'S PERFORMANCE & EVIDENCE:
 - Candidate Stated Trade-offs: "${submission.tradeOffsStated}"
 - Candidate Stated Recovery Strategy: "${submission.recoveryStrategyStated}"
 - Command History: ${submission.terminalCommandHistory.slice(-8).join(" -> ")}
+
+An empty statement means the candidate wrote nothing: score that dimension 0 and say so. Never credit work that is not listed above.
 
 Evaluate the candidate strictly on:
 - Root cause analysis
@@ -146,114 +164,15 @@ Return ONLY valid JSON:
     });
 
     const parsed = JSON.parse(response.text || "{}");
-    const dimensions: DimensionScore[] = (parsed.dimensions || []).map((d: any) => ({
-      dimension: d.dimension,
-      score: Number(d.score) || 18,
-      maxScore: Number(d.maxScore) || 20,
-      feedback: d.feedback || "Evaluated against scenario rubric.",
-      demonstratedEvidence: d.demonstratedEvidence || "Demonstrated in command execution.",
-    }));
+    const answered: any[] = Array.isArray(parsed.dimensions) ? parsed.dimensions : [];
+    const dimensions: DimensionScore[] = MAX_SCORES.map(([dimension, maxScore]) => {
+      const found = answered.find((d) => d?.dimension === dimension);
+      const score = readScore(found?.score);
+      if (score === null) throw new Error(`The evaluation has no score for ${dimension}.`);
+      return { dimension, maxScore, score: Math.min(maxScore, Math.max(0, Math.round(score))), feedback: found.feedback || "", demonstratedEvidence: found.demonstratedEvidence || "" };
+    });
 
     const totalScore = dimensions.reduce((acc, curr) => acc + curr.score, 0);
-
-    return {
-      scenarioId: scenario.id,
-      scenarioTitle: scenario.title,
-      candidateName: submission.candidateName,
-      overallScore: Math.min(100, Math.max(0, parsed.overallScore || totalScore)),
-      performanceTier:
-        totalScore >= 90
-          ? "Exemplary Incident Commander"
-          : totalScore >= 78
-          ? "Proficient Incident Lead"
-          : totalScore >= 60
-          ? "Developing Responder"
-          : "Needs Guidance",
-      dimensionScores: dimensions,
-      summaryFeedback:
-        parsed.summaryFeedback ||
-        "Candidate demonstrated structured incident response with rapid triage and sound trade-off awareness.",
-      evaluatedAt: new Date().toISOString(),
-      resolved: submission.resolved,
-      mitigationTimeSec: submission.timeTakenSeconds,
-    };
-  }
-
-  private static evaluateDeterministic(
-    submission: CandidateCrisisSubmission,
-    scenario: CrisisScenario
-  ): CrisisEvaluationResult {
-    const rootCauseText = (submission.candidateRootCause || "").toLowerCase();
-    const tradeOffsText = (submission.tradeOffsStated || "").toLowerCase();
-    const recoveryText = (submission.recoveryStrategyStated || "").toLowerCase();
-
-    // 1. Root cause analysis (Max 25)
-    let rcaScore = 18;
-    if (rootCauseText.length > 20) rcaScore += 4;
-    if (submission.mitigationActions.length > 0) rcaScore += 3;
-    rcaScore = Math.min(25, rcaScore);
-
-    // 2. Prioritization (Max 20)
-    let priorityScore = 15;
-    if (submission.timeTakenSeconds < 90) priorityScore += 3;
-    if (submission.resolved) priorityScore += 2;
-    priorityScore = Math.min(20, priorityScore);
-
-    // 3. Technical correctness (Max 20)
-    let techScore = 16;
-    if (submission.mitigationActions.length >= 2) techScore += 3;
-    if (submission.resolved) techScore += 1;
-    techScore = Math.min(20, techScore);
-
-    // 4. Trade-offs (Max 20)
-    let tradeOffScore = 15;
-    if (tradeOffsText.length > 20) tradeOffScore += 4;
-    tradeOffScore = Math.min(20, tradeOffScore);
-
-    // 5. Recovery Strategy (Max 15)
-    let recoveryScore = 12;
-    if (recoveryText.length > 20) recoveryScore += 3;
-    recoveryScore = Math.min(15, recoveryScore);
-
-    const totalScore = rcaScore + priorityScore + techScore + tradeOffScore + recoveryScore;
-
-    const dimensions: DimensionScore[] = [
-      {
-        dimension: "Root Cause Analysis",
-        score: rcaScore,
-        maxScore: 25,
-        feedback: `Identified primary failure mode: ${scenario.rubric.rootCauseAnalysis.targetConcept}.`,
-        demonstratedEvidence: submission.candidateRootCause || "Diagnosed via system telemetry and investigation tools.",
-      },
-      {
-        dimension: "Prioritization",
-        score: priorityScore,
-        maxScore: 20,
-        feedback: `Mitigated within ${submission.timeTakenSeconds}s: ${scenario.rubric.prioritization.targetConcept}.`,
-        demonstratedEvidence: `Executed ${submission.mitigationActions.length} prioritized tactical actions before SLA breach.`,
-      },
-      {
-        dimension: "Technical Correctness",
-        score: techScore,
-        maxScore: 20,
-        feedback: `Applied technically sound runbooks: ${scenario.rubric.technicalCorrectness.targetConcept}.`,
-        demonstratedEvidence: submission.mitigationActions.join(", ") || "Applied appropriate isolation commands.",
-      },
-      {
-        dimension: "Trade-offs",
-        score: tradeOffScore,
-        maxScore: 20,
-        feedback: `Balanced availability vs consistency: ${scenario.rubric.tradeOffs.targetConcept}.`,
-        demonstratedEvidence: submission.tradeOffsStated || "Acknowledged short-term operational trade-offs.",
-      },
-      {
-        dimension: "Recovery Strategy",
-        score: recoveryScore,
-        maxScore: 15,
-        feedback: `Established resilient long-term guardrails: ${scenario.rubric.recoveryStrategy.targetConcept}.`,
-        demonstratedEvidence: submission.recoveryStrategyStated || "Outlined automated prevention and alerting.",
-      },
-    ];
 
     return {
       scenarioId: scenario.id,
@@ -270,7 +189,61 @@ Return ONLY valid JSON:
           : "Needs Guidance",
       dimensionScores: dimensions,
       summaryFeedback:
-        "Candidate acted decisively under simulated pressure, identifying key failure vectors and applying measured mitigations.",
+        parsed.summaryFeedback || "",
+      evaluatedAt: new Date().toISOString(),
+      resolved: submission.resolved,
+      mitigationTimeSec: submission.timeTakenSeconds,
+    };
+  }
+
+  private static evaluateDeterministic(
+    submission: CandidateCrisisSubmission,
+    scenario: CrisisScenario
+  ): CrisisEvaluationResult {
+    const { rubric } = scenario;
+    const actions = submission.mitigationActions || [];
+    const written = (dimension: DimensionScore["dimension"], maxScore: number, answer: string | undefined, expected: string): DimensionScore => {
+      const text = (answer || "").trim();
+      return { dimension, maxScore, score: Math.round(maxScore * coverage(text, expected)), feedback: text ? `Compare your answer with the expected one: ${expected}.` : `You did not write an answer. Expected: ${expected}.`, demonstratedEvidence: text };
+    };
+    const done = actions.join(", ");
+    const dimensions: DimensionScore[] = [
+      written("Root Cause Analysis", 25, submission.candidateRootCause, rubric.rootCauseAnalysis.targetConcept),
+      {
+        dimension: "Prioritization",
+        maxScore: 20,
+        score: submission.resolved ? (submission.timeTakenSeconds <= scenario.slaWindowSeconds / 2 ? 20 : 15) : actions.length ? 5 : 0,
+        feedback: `${submission.resolved ? `You ended the incident in ${submission.timeTakenSeconds} seconds.` : "The incident was not resolved."} Expected: ${rubric.prioritization.targetConcept}.`,
+        demonstratedEvidence: done,
+      },
+      {
+        dimension: "Technical Correctness",
+        maxScore: 20,
+        score: Math.min(12, actions.length * 6) + (submission.resolved ? 8 : 0),
+        feedback: `${actions.length ? `You took ${actions.length} mitigation ${actions.length === 1 ? "step" : "steps"}.` : "You took no mitigation steps."} Expected: ${rubric.technicalCorrectness.targetConcept}.`,
+        demonstratedEvidence: done,
+      },
+      written("Trade-offs", 20, submission.tradeOffsStated, rubric.tradeOffs.targetConcept),
+      written("Recovery Strategy", 15, submission.recoveryStrategyStated, rubric.recoveryStrategy.targetConcept),
+    ];
+    const totalScore = dimensions.reduce((sum, item) => sum + item.score, 0);
+
+    return {
+      scenarioId: scenario.id,
+      scenarioTitle: scenario.title,
+      candidateName: submission.candidateName,
+      overallScore: totalScore,
+      performanceTier:
+        totalScore >= 90
+          ? "Exemplary Incident Commander"
+          : totalScore >= 78
+          ? "Proficient Incident Lead"
+          : totalScore >= 60
+          ? "Developing Responder"
+          : "Needs Guidance",
+      dimensionScores: dimensions,
+      summaryFeedback:
+        "AI scoring was not available. This is a basic check of your actions and of the key terms in your answers.",
       evaluatedAt: new Date().toISOString(),
       resolved: submission.resolved,
       mitigationTimeSec: submission.timeTakenSeconds,

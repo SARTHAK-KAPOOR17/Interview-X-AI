@@ -11,15 +11,11 @@ import {
   UploadCloud,
   FileText,
   CheckCircle2,
-  AlertTriangle,
-  Sparkles,
   ArrowRight,
   RefreshCw,
   Cpu,
-  Layers,
   ShieldCheck,
   FolderOpen,
-  Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -27,8 +23,8 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 
 export default function ResumeAnalysisPage() {
   const router = useRouter();
-  const { resume, setResume, loadSampleResume } = useInterview();
-  const { uploadResumePdf, user, activeResume, resumes } = useAuth();
+  const { resume, setResume } = useInterview();
+  const { uploadResumePdf, user, resumes } = useAuth();
 
   const [isScanning, setIsScanning] = useState(false);
   const [scanProgress, setScanProgress] = useState(100);
@@ -71,24 +67,6 @@ export default function ResumeAnalysisPage() {
     }, 400);
   };
 
-  const handleSimulateSample = () => {
-    loadSampleResume();
-    setSelectedFile("Alex_Rivera_Staff_Distributed_Eng.pdf");
-    setIsScanning(true);
-    setScanProgress(0);
-
-    const interval = setInterval(() => {
-      setScanProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          setIsScanning(false);
-          return 100;
-        }
-        return prev + 25;
-      });
-    }, 200);
-  };
-
   return (
     <div className="min-h-screen pb-20">
       <SetupStepper />
@@ -96,10 +74,10 @@ export default function ResumeAnalysisPage() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
         {/* Header */}
         <div className="text-center space-y-3">
-          <Badge variant="cyanOnLight">STEP 1 OF 6: FORENSIC CV PARSING & STORAGE</Badge>
-          <h1 className="text-3xl font-extrabold text-slate-900">Resume Ingestion & Verification Scan</h1>
+          <Badge variant="cyanOnLight">STEP 1 OF 6: YOUR RESUME</Badge>
+          <h1 className="text-3xl font-extrabold text-slate-900">Upload your resume</h1>
           <p className="text-sm text-slate-600 max-w-2xl mx-auto">
-            Uploaded resumes are stored in a private Supabase Storage bucket protected by PostgreSQL Row Level Security (RLS) before neural claim extraction.
+            Your resume is stored privately, so no other user can open it. The interviewer uses it to ask about your own work.
           </p>
         </div>
 
@@ -143,17 +121,6 @@ export default function ResumeAnalysisPage() {
               <div className="mt-6 pt-6 border-t border-slate-800 flex flex-wrap items-center justify-center gap-3">
                 <Button
                   type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleSimulateSample}
-                  disabled={isScanning}
-                >
-                  <Sparkles className="w-3.5 h-3.5 mr-1 text-cyan-400" />
-                  Load Staff Systems Architect Sample CV
-                </Button>
-
-                <Button
-                  type="button"
                   variant="secondary"
                   size="sm"
                   onClick={() => setHistoryModalOpen(true)}
@@ -168,7 +135,7 @@ export default function ResumeAnalysisPage() {
                 <div className="mt-6 p-4 rounded-xl bg-slate-900 border border-cyan-500/40 space-y-2">
                   <div className="flex justify-between text-xs font-mono text-cyan-300">
                     <span className="flex items-center gap-2">
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" /> Storing to Supabase & Decomposing Claims...
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" /> Saving and reading your resume...
                     </span>
                     <span>{scanProgress}%</span>
                   </div>
@@ -202,93 +169,31 @@ export default function ResumeAnalysisPage() {
                 </div>
                 <div className="flex items-start gap-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 mt-0.5 shrink-0" />
-                  <span><strong>Truth Map Link:</strong> Claims extracted here populate your evaluation debrief.</span>
+                  <span><strong>Resume truth map:</strong> After a resume interview, your skills are compared with your answers.</span>
                 </div>
               </CardContent>
             </Card>
 
             <div className="p-4 rounded-xl bg-violet-950 border border-violet-500/30 text-xs text-slate-300 space-y-1.5">
               <div className="font-semibold text-violet-300 flex items-center gap-1.5">
-                <Cpu className="w-3.5 h-3.5" /> Active Candidate
+                <Cpu className="w-3.5 h-3.5" /> Signed in as
               </div>
               <p className="text-[11px] text-slate-400 leading-relaxed font-mono">
-                {user?.email || "alex.rivera@infra-horizon.io"}
+                {user?.email || "Not signed in"}
               </p>
             </div>
           </div>
         </div>
 
-        {/* Extracted Profile & Verification Preview */}
+        {/* Summary read from the uploaded resume */}
         {resume.uploaded && !isScanning && (
-          <div className="space-y-6 pt-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                <FileText className="w-5 h-5 text-cyan-400" />
-                Parsed Candidate Metadata & Claim Index
-              </h2>
-              <Badge variant="emerald">Resume parsed · evaluation not available</Badge>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {/* Candidate Info */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-base">Candidate Profile</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3 text-xs">
-                  <div>
-                    <span className="text-slate-400">Full Name</span>
-                    <div className="text-white font-semibold text-sm">{resume.candidateName}</div>
-                  </div>
-                  <div>
-                    <span className="text-slate-400">Current Role</span>
-                    <div className="text-slate-200">{resume.currentRole}</div>
-                  </div>
-                  <div>
-                    <span className="text-slate-400">Experience Span</span>
-                    <div className="text-cyan-300 font-mono font-medium">{resume.yearsExperience} Years Industry Practice</div>
-                  </div>
-                  <div>
-                    <span className="text-slate-400">Contact / Email</span>
-                    <div className="text-slate-300 font-mono">{user?.email || resume.email}</div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Verified Claims Preview */}
-              <Card className="md:col-span-2">
-                <CardHeader className="flex flex-row items-center justify-between">
-                  <div>
-                    <CardTitle className="text-base">Indexed Technical Claims</CardTitle>
-                    <CardDescription>Prepared as targeted question probes for the interview panel.</CardDescription>
-                  </div>
-                  <Badge variant="cyan">{resume.topSkills.length} Core Skills</Badge>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 text-xs space-y-2">
-                    <div className="text-slate-400 font-mono text-[11px] uppercase tracking-wider">Executive CV Summary</div>
-                    <p className="text-slate-200 leading-relaxed italic">
-                      &quot;{resume.summary}&quot;
-                    </p>
-                  </div>
-
-                  <div>
-                    <span className="text-xs font-semibold text-slate-300 block mb-2">Verified Skill Entities</span>
-                    <div className="flex flex-wrap gap-2">
-                      {resume.topSkills.map((skill) => (
-                        <span
-                          key={skill}
-                          className="px-2.5 py-1 rounded-lg bg-cyan-950/40 border border-cyan-500/30 text-cyan-300 text-xs font-mono font-medium"
-                        >
-                          {skill}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base flex items-center gap-2"><FileText className="w-5 h-5 text-cyan-400" /> {resume.fileName}</CardTitle>
+              <CardDescription>Your resume is saved. Its skills are compared with your answers after an interview, in the resume truth map.</CardDescription>
+            </CardHeader>
+            {resume.summary && <CardContent><p className="text-sm text-slate-200 leading-relaxed whitespace-pre-wrap">{resume.summary}</p></CardContent>}
+          </Card>
         )}
 
         {/* Navigation Controls */}

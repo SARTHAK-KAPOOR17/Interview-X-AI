@@ -105,9 +105,6 @@ node test-all-durations-roles.mjs
 # Verify Real-Time AI Interviewer Voice Engine
 node test-realtime-session.mjs
 
-# Verify Resume Truth Map & Multi-Agent Evaluator
-node test-multi-agent-truth-map.mjs
-
 # Verify 9 Controlled Engineering Crisis Scenarios
 node test-crisis-simulator.mjs
 
