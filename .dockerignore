@@ -9,6 +9,8 @@
 public/pyodide
 server
 nginx
+k8s
+monitoring
 supabase
 docs
 tests

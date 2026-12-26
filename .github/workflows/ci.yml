@@ -40,3 +40,14 @@ jobs:
       - run: bash nginx/check.sh http://localhost:3000
       - if: failure()
         run: docker compose logs
+  kubernetes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash k8s/local.sh up
+      - run: bash k8s/check.sh
+      - if: failure()
+        run: |
+          bash k8s/local.sh kubectl get pods,events
+          bash k8s/local.sh kubectl logs --prefix --tail=50 -l 'app in (web,nginx)'

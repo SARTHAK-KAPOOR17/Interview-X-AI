@@ -30,6 +30,7 @@ echo "Caching"
 script=$(curl -s -m 30 --compressed "$base/" | grep -oE '/_next/static/[^"\\]+\.js' | head -1)
 status "$base$script" > /dev/null
 ok "scripts are cached by Nginx" "$(header X-Cache "$base$script")" HIT
+ok "cached files carry no visitor cookie" "$(header Set-Cookie "$base$script")" ""
 has "browsers keep scripts" "$(header Cache-Control "$base$script")" immutable
 python=/pyodide/pyodide.asm.wasm
 status "$base$python" > /dev/null

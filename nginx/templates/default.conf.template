@@ -6,6 +6,8 @@ upstream web {
     zone web 64k;
     # "resolve" follows the web container when it is recreated with a new address.
     server ${WEB_UPSTREAM} resolve;
+    # Without Supabase, an interview lives in the memory of one web server, so a visitor must stay on the same one.
+    sticky cookie ix_server path=/ httponly samesite=lax;
     keepalive 32;
     # Shorter than the 5 seconds after which Node closes idle connections.
     keepalive_timeout 4s;

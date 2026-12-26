@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: interviewx
+resources:
+  - namespace.yaml
+  - web.yaml
+  - nginx.yaml
+  - companions.yaml
+  - network.yaml
+# On a real cluster, set newName to your registry and newTag to a release.
+images:
+  - { name: interviewx-web, newTag: local }
+  - { name: interviewx-nginx, newTag: local }
+  - { name: interviewx-express, newTag: local }
+  - { name: interviewx-fastapi, newTag: local }
