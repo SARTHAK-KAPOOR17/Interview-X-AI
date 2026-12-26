@@ -30,9 +30,9 @@ export default function DurationSelectionPage() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
         {/* Header */}
         <div className="text-center space-y-3">
-          <Badge variant="cyan">STEP 5 OF 6: FORMAT & PACING</Badge>
-          <h1 className="text-3xl font-extrabold text-white">Interview Duration & Simulation Scope</h1>
-          <p className="text-sm text-slate-300 max-w-2xl mx-auto">
+          <Badge variant="cyanOnLight">STEP 5 OF 6: FORMAT & PACING</Badge>
+          <h1 className="text-3xl font-extrabold text-slate-900">Interview Duration & Simulation Scope</h1>
+          <p className="text-sm text-slate-600 max-w-2xl mx-auto">
             Select the time commitment. From a rapid 15-minute diagnostic sprint to a full 60-minute executive crucible with multi-stage failure recovery.
           </p>
         </div>
@@ -48,7 +48,7 @@ export default function DurationSelectionPage() {
                 className={`cursor-pointer rounded-2xl p-6 transition-all duration-300 border relative ${
                   isSelected
                     ? "bg-[#0b142f] border-cyan-400 shadow-xl shadow-cyan-500/20 ring-1 ring-cyan-400/50"
-                    : "bg-[#080d1e]/80 border-slate-800 hover:border-slate-700 hover:bg-[#091024]"
+                    : "bg-[#080d1e] border-slate-800 hover:border-slate-700 hover:bg-[#091024]"
                 }`}
               >
                 <div className="flex items-start justify-between gap-4 mb-3">
@@ -101,9 +101,9 @@ export default function DurationSelectionPage() {
         </div>
 
         {/* Navigation Buttons */}
-        <div className="flex items-center justify-between pt-6 border-t border-slate-800">
+        <div className="flex items-center justify-between pt-6 border-t border-slate-300">
           <Link href="/setup/package">
-            <Button variant="ghost" size="md">
+            <Button variant="ghostOnLight" size="md">
               <ArrowLeft className="w-4 h-4 mr-1.5" /> Back to Salary
             </Button>
           </Link>

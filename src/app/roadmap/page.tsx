@@ -156,10 +156,10 @@ export default function PersonalizedRoadmapPage() {
         return (
           <div key={phaseNum} className="space-y-4">
             <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-full bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-xs font-mono font-bold text-cyan-400">
+              <div className="w-6 h-6 rounded-full bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-xs font-mono font-bold text-cyan-800">
                 0{phaseNum}
               </div>
-              <h2 className="text-lg font-bold text-white">{phaseTitles[phaseNum - 1]}</h2>
+              <h2 className="text-lg font-bold text-slate-900">{phaseTitles[phaseNum - 1]}</h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -168,7 +168,7 @@ export default function PersonalizedRoadmapPage() {
                   key={item.id}
                   className={`p-5 rounded-2xl border transition-all duration-200 flex flex-col justify-between ${
                     item.completed
-                      ? "bg-slate-900/40 border-slate-800/80 opacity-75"
+                      ? "bg-slate-900 border-slate-800"
                       : "bg-[#090e24] border-cyan-500/20 hover:border-cyan-500/40 shadow-lg"
                   }`}
                 >
@@ -229,7 +229,7 @@ export default function PersonalizedRoadmapPage() {
       })}
 
       {/* Retake Simulation CTA */}
-      <div className="p-8 rounded-3xl bg-gradient-to-r from-cyan-950/40 via-blue-950/40 to-violet-950/40 border border-cyan-500/30 text-center space-y-4">
+      <div className="p-8 rounded-3xl bg-gradient-to-r from-cyan-950 via-blue-950 to-violet-950 border border-cyan-500/30 text-center space-y-4">
         <h3 className="text-xl font-bold text-white">Finished Your Roadmap Preparation?</h3>
         <p className="text-xs text-slate-300 max-w-md mx-auto">
           Take another simulated round with Dr. Elena Vance and Marcus Chen to verify your updated Truth Map index.

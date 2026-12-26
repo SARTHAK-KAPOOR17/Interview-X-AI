@@ -60,9 +60,9 @@ export default function JobRoleSelectionPage() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
         {/* Header */}
         <div className="text-center space-y-3">
-          <Badge variant="cyan">STEP 2 OF 6: TARGET POSITION</Badge>
-          <h1 className="text-3xl font-extrabold text-white">Select Your Target Role</h1>
-          <p className="text-sm text-slate-300 max-w-2xl mx-auto">
+          <Badge variant="cyanOnLight">STEP 2 OF 6: TARGET POSITION</Badge>
+          <h1 className="text-3xl font-extrabold text-slate-900">Select Your Target Role</h1>
+          <p className="text-sm text-slate-600 max-w-2xl mx-auto">
             Choose the engineering archetype. The AI panel calibrates its architecture rubrics, distributed failure injects, and coding probes specifically for this profile.
           </p>
         </div>
@@ -87,7 +87,7 @@ export default function JobRoleSelectionPage() {
                 onClick={() => setSelectedTrack(track)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                   selectedTrack === track
-                    ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
+                    ? "bg-cyan-700 text-white border border-cyan-700"
                     : "bg-slate-900 text-slate-400 border border-slate-800 hover:text-white"
                 }`}
               >
@@ -108,7 +108,7 @@ export default function JobRoleSelectionPage() {
                 className={`cursor-pointer rounded-2xl p-6 transition-all duration-300 relative border ${
                   isSelected
                     ? "bg-[#0b142e] border-cyan-400 shadow-xl shadow-cyan-500/20 ring-1 ring-cyan-400/50"
-                    : "bg-[#080d1e]/80 border-slate-800 hover:border-slate-700 hover:bg-[#091024]"
+                    : "bg-[#080d1e] border-slate-800 hover:border-slate-700 hover:bg-[#091024]"
                 }`}
               >
                 {/* Active Checkmark Pill */}

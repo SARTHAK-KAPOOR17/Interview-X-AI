@@ -387,7 +387,7 @@ export default function ResumeTruthMapPage() {
                 <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/70 text-xs space-y-1">
                   <div className="flex items-center justify-between text-[10px] font-mono">
                     <span className="text-emerald-400 uppercase font-semibold">Demonstrated Evidence</span>
-                    <span className="text-slate-500">Click to inspect breakdown &rarr;</span>
+                    <span className="text-slate-400">Click to inspect breakdown &rarr;</span>
                   </div>
                   <p className="text-slate-300 line-clamp-2">{item.candidateAnswerEvidence}</p>
                 </div>
@@ -497,7 +497,7 @@ export default function ResumeTruthMapPage() {
               </div>
             </Card>
           ) : (
-            <Card className="p-8 text-center text-slate-400 border-slate-800 bg-slate-900/50">
+            <Card className="p-8 text-center text-slate-300 border-slate-800 bg-slate-900">
               Select any claim on the left to inspect linked technical evidence and missing concepts.
             </Card>
           )}

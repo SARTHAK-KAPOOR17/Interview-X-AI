@@ -255,11 +255,11 @@ export default function InterviewReplayPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <Badge variant="cyan">SYNCHRONIZED AUDIT REPLAY & EVIDENCE EXPLORER</Badge>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">
+          <Badge variant="cyanOnLight">SYNCHRONIZED AUDIT REPLAY & EVIDENCE EXPLORER</Badge>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
             Recorded Session Playback: {resume?.candidateName || "Alex Rivera"}
           </h1>
-          <p className="text-xs text-slate-300 font-mono mt-1">
+          <p className="text-xs text-slate-600 font-mono mt-1">
             Session #7704 • {selectedRole?.title || "Staff Distributed Systems Engineer"} • Evidence-Linked Feedback
           </p>
         </div>

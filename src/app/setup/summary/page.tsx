@@ -183,9 +183,9 @@ export default function InterviewSummaryPage() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
         {/* Header */}
         <div className="text-center space-y-3">
-          <Badge variant="cyan">STEP 6 OF 6: PRE-FLIGHT VERIFICATION & AI PLANNING ENGINE</Badge>
-          <h1 className="text-3xl font-extrabold text-white">Interview Readiness & Gemini Plan</h1>
-          <p className="text-sm text-slate-300 max-w-2xl mx-auto">
+          <Badge variant="cyanOnLight">STEP 6 OF 6: PRE-FLIGHT VERIFICATION & AI PLANNING ENGINE</Badge>
+          <h1 className="text-3xl font-extrabold text-slate-900">Interview Readiness & Gemini Plan</h1>
+          <p className="text-sm text-slate-600 max-w-2xl mx-auto">
             Our backend Gemini planning engine synthesizes your CV, role competency map, and exact {selectedDuration.minutes}-minute duration into a mathematically balanced interview plan.
           </p>
         </div>
@@ -301,7 +301,7 @@ export default function InterviewSummaryPage() {
                         Coding: {round.codingChallengeAllocation.type} ({round.codingChallengeAllocation.durationMinutes}m)
                       </Badge>
                     ) : (
-                      <Badge variant="default" className="text-slate-500">
+                      <Badge variant="default" className="text-slate-400">
                         No Code Execution
                       </Badge>
                     )}
@@ -573,7 +573,7 @@ export default function InterviewSummaryPage() {
         </div>
 
         {/* Big Launch Button */}
-        <div className="p-6 rounded-2xl bg-gradient-to-r from-cyan-950/60 via-blue-950/60 to-violet-950/60 border border-cyan-500/40 text-center space-y-4 shadow-2xl">
+        <div className="p-6 rounded-2xl bg-gradient-to-r from-cyan-950 via-blue-950 to-violet-950 border border-cyan-500/40 text-center space-y-4 shadow-2xl">
           <div className="space-y-1">
             <h3 className="text-xl font-bold text-white">Your {selectedInterviewMode === "system-design" ? "System Design" : "Technical"} Interview Is Ready</h3>
             <p className="text-xs text-slate-300">
