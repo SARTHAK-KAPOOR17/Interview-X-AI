@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { circuit } from "@/lib/resilience/circuit-breaker";
 import { GeminiService } from "@/lib/gemini";
-import { readAnswer, startingLevel, type AnswerNote } from "@/lib/interview-engine/adaptive";
+import { readAnswer, readScore, startingLevel, type AnswerNote } from "@/lib/interview-engine/adaptive";
 import type { InterviewPlan, InterviewRoundPlan, PlanQuestion } from "@/lib/planning/planner-engine";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createCodingAssessmentWindow, isCodingRoundEligible, nextRoundIndex } from "@/lib/coding/round-transition";
@@ -990,20 +990,22 @@ Conversation: ${JSON.stringify(conversation)}`;
     const evidenceScores: EvidenceScore[] = [];
     for (const item of result.value.categories || []) {
       const category = item.category as EvaluationCategory;
-      if (!(category in evaluationWeights) || typeof item.score !== "number" || !Number.isFinite(item.score) || typeof item.evidence !== "string") continue;
+      const score = readScore(item.score);
+      if (!(category in evaluationWeights) || score === null || typeof item.evidence !== "string") continue;
       const excerpt = item.evidence.trim();
       if (excerpt.length < 3 || !candidateTurns.some((turn) => turn.text.includes(excerpt))) continue;
       const weight = evaluationWeights[category as keyof typeof evaluationWeights];
-      evidenceScores.push({ category, weight, score: Math.round(Math.max(0, Math.min(100, item.score))), evidence: excerpt });
+      evidenceScores.push({ category, weight, score, evidence: excerpt });
     }
     session.evaluationEvidence = evidenceScores;
     session.evaluationSectionScores = (result.value.sections || []).flatMap((item) => {
-      if (!sectionNames.includes(item.sectionName || "") || typeof item.score !== "number" || !Number.isFinite(item.score)) return [];
+      const score = readScore(item.score);
+      if (!sectionNames.includes(item.sectionName || "") || score === null) return [];
       const excerpts = (Array.isArray(item.evidence) ? item.evidence : []).filter((excerpt): excerpt is string =>
         typeof excerpt === "string" && excerpt.trim().length >= 3 && candidateTurns.some((turn) => turn.text.includes(excerpt.trim()))
       ).map((excerpt) => excerpt.trim()).slice(0, 3);
       if (!excerpts.length) return [];
-      return [{ sectionName: item.sectionName!, score: Math.round(Math.max(0, Math.min(100, item.score))), evidence: excerpts }];
+      return [{ sectionName: item.sectionName!, score, evidence: excerpts }];
     });
     session.evaluationFindings = (result.value.findings || []).flatMap((item) => {
       const question = sanitizeLine(item.question, 700, "");
@@ -1186,7 +1188,7 @@ Return JSON with:
 - evidenceScores: up to three items from these exact categories only: ${JSON.stringify(Object.keys(session.activePlan.planMetadata.interviewMode === "system-design" ? SYSTEM_DESIGN_EVALUATION_WEIGHTS : EVALUATION_WEIGHTS))}. Each item must include score 0-100 and evidence, an exact short quote copied from the candidate answer. Omit a category if there is no direct evidence. Never infer evidence from delivery or nonverbal behavior.
 Do not decide whether the interview ends and do not change its duration.`;
 
-    const { value } = await GeminiService.generateStructured<GeminiAnswerAssessment>(prompt, { temperature: 0.2, timeoutMs: 25_000 });
+    const { value } = await GeminiService.generateStructured<GeminiAnswerAssessment>(prompt, { temperature: 0.2, timeoutMs: 25_000, hedgeAfterMs: 6_000 });
     if (!value || typeof value !== "object" || typeof value.acknowledgment !== "string") {
       throw new InterviewSessionError("Gemini returned an invalid interviewer response. Please retry your answer.", 502);
     }
@@ -1204,7 +1206,8 @@ Do not decide whether the interview ends and do not change its duration.`;
       const evidence = item.evidence.trim().slice(0, 240);
       if (evidence.length < 3 || !answer.includes(evidence)) continue;
       const category = item.category as EvaluationCategory;
-      const score = Number.isFinite(item.score) ? Math.max(0, Math.min(100, Math.round(item.score))) : 0;
+      const score = readScore(item.score);
+      if (score === null) continue;
       const previous = session.evaluationEvidence.findIndex((entry) => entry.category === category);
       const weight = category in weights ? weights[category as keyof typeof weights] : 0;
       if (!weight) continue;

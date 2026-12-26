@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ANSWER_AREAS, levelAfter, nextStep, readAnswer, startingLevel } from "../src/lib/interview-engine/adaptive.ts";
+import { ANSWER_AREAS, levelAfter, nextStep, readAnswer, readScore, startingLevel } from "../src/lib/interview-engine/adaptive.ts";
 import { DURATION_BLUEPRINTS } from "../src/lib/planning/duration-templates.ts";
 
 const note = (score, over = {}) => ({ area: "Technical knowledge", skill: "SQL", score, evidence: "x", gap: "", level: 2, round: 0, atSeconds: 0, ...over });
@@ -59,4 +59,9 @@ test("the next step follows the clock, helps after weak answers and closes in ti
   assert.match(moved.advice, /Move to the stage/);
   assert.match(at(700, 2, [note(4)]).advice, /say goodbye/);
   assert.deepEqual(at(200, 1, [note(3)]).not_covered_yet, ANSWER_AREAS.filter((area) => area !== "Technical knowledge"));
+});
+
+test("scores written as text count, and unusable ones are left out", () => {
+  assert.deepEqual([80, "80", " 72.6 ", 140, -5].map(readScore), [80, 80, 73, 100, 0]);
+  assert.deepEqual([null, undefined, "", "good", NaN, [], true].map(readScore), [null, null, null, null, null, null, null]);
 });

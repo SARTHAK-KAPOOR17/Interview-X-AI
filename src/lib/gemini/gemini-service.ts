@@ -88,13 +88,15 @@ export class GeminiService {
   public static readonly LIVE_MODEL = process.env.GEMINI_LIVE_MODEL || "gemini-3.8-live";
 
   /**
-   * Verified active fallback cascade models when the primary model
-   * experiences upstream 503 high-demand capacity spikes or rate limits
+   * Used in this order when the primary model is overloaded or rate limited.
+   * The small models come first: they answer in about a second and are rarely
+   * overloaded together with the primary one. Use fixed names, because the
+   * "-latest" names are not found by this client.
    */
   public static readonly FALLBACK_MODELS = [
-    "gemini-3.5-flash",
-    "gemini-flash-lite-latest",
+    "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
+    "gemini-3.6-flash",
   ];
 
   private static readonly PER_MODEL_TIMEOUT_MS = 20000;

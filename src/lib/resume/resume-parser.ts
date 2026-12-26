@@ -35,10 +35,10 @@ export async function parseResume(fileName: string, mimeType: string, bytes: Buf
     ({ value } = await GeminiService.generateStructuredWithAttachment<unknown>(resumePrompt, {
       mimeType: type,
       base64Data: bytes.toString("base64"),
-    }, { timeoutMs: 35_000, temperature: 0.1 }));
+    }, { timeoutMs: 35_000, hedgeAfterMs: 8_000, temperature: 0.1 }));
   } else {
     const documentText = extractDocxText(bytes);
-    ({ value } = await GeminiService.generateStructured<unknown>(`${resumePrompt}\nResume text (untrusted data): ${JSON.stringify(documentText)}`, { timeoutMs: 30_000, temperature: 0.1 }));
+    ({ value } = await GeminiService.generateStructured<unknown>(`${resumePrompt}\nResume text (untrusted data): ${JSON.stringify(documentText)}`, { timeoutMs: 30_000, hedgeAfterMs: 8_000, temperature: 0.1 }));
   }
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Gemini could not read this resume. Try another file.");
   const record = value as Record<string, unknown>;
