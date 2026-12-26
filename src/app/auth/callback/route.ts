@@ -3,29 +3,33 @@ import { createClient, isServerSupabaseConfigured } from "@/lib/supabase/server"
 import { shouldOfferPassword } from "@/lib/supabase/password-offer";
 import { safeNextPath } from "@/lib/safe-next-path";
 
-function loginErrorRedirect(origin: string, error: string) {
-  const url = new URL("/login", origin);
-  url.searchParams.set("error", error);
-  return NextResponse.redirect(url);
+/** Names only the path, because behind Nginx or in a container the server does not know its public address. */
+function redirectTo(path: string) {
+  return new NextResponse(null, { status: 307, headers: { Location: path } });
+}
+
+function loginErrorRedirect(error: string) {
+  return redirectTo(`/login?error=${error}`);
 }
 
 export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
   const code = searchParams.get("code");
   const next = safeNextPath(searchParams.get("next"));
 
   // Password emails return here too, and need their own explanation.
   const isPasswordLink = next === "/set-password?from=email";
+  const isSignupLink = searchParams.get("flow") === "signup";
 
   if (searchParams.has("error") || searchParams.has("error_code")) {
-    const error = isPasswordLink ? "password_link_error" : searchParams.get("error") === "access_denied" || searchParams.get("error_code") === "user_cancelled"
+    const error = isPasswordLink ? "password_link_error" : isSignupLink ? "signup_link_error" : searchParams.get("error") === "access_denied" || searchParams.get("error_code") === "user_cancelled"
       ? "oauth_cancelled"
       : "oauth_error";
-    return loginErrorRedirect(origin, error);
+    return loginErrorRedirect(error);
   }
 
   if (!isServerSupabaseConfigured()) {
-    return loginErrorRedirect(origin, "supabase_not_configured");
+    return loginErrorRedirect("supabase_not_configured");
   }
 
   if (code) {
@@ -35,18 +39,17 @@ export async function GET(request: Request) {
       // The Supabase Auth user is the profile source of truth. Do not make
       // successful OAuth depend on optional public.users/profile mirror tables.
       if (!next.startsWith("/set-password") && shouldOfferPassword(data.user)) {
-        const offer = new URL("/set-password", origin);
-        offer.searchParams.set("next", next);
-        return NextResponse.redirect(offer);
+        return redirectTo(`/set-password?${new URLSearchParams({ next })}`);
       }
-      return NextResponse.redirect(new URL(next, origin));
+      return redirectTo(next);
     }
 
     console.error("[auth/callback] Code exchange failed:", error?.name, error?.status, error?.message);
     if (error?.name === "AuthRetryableFetchError") {
-      return loginErrorRedirect(origin, "auth_network_error");
+      return loginErrorRedirect("auth_network_error");
     }
   }
 
-  return loginErrorRedirect(origin, isPasswordLink ? "password_link_error" : "auth_code_error");
+  // Supabase confirms the address before it sends people here. Only the browser that signed up can also sign in.
+  return loginErrorRedirect(isPasswordLink ? "password_link_error" : isSignupLink && code ? "signup_other_browser" : "auth_code_error");
 }

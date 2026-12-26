@@ -266,7 +266,31 @@ Fill in `.env.local` to turn on the remaining features.
 | `JUDGE0_API_URL`, `JUDGE0_API_KEY` | Running C, C++, Java and other compiled languages |
 | `SIMLI_API_KEY`, `TAVUS_API_KEY` | Optional photorealistic avatars |
 
-To set up the database, apply the files in `supabase/migrations/` in order. `GET /api/health` returns 200 when the database is reachable and 503 when it is not.
+### Connect Supabase
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. Create the tables, permissions and private resume storage. The project ref is the part of the project's address before `.supabase.co`.
+
+   ```bash
+   npx supabase@3.8.0 login
+   npx supabase@3.8.0 link --project-ref YOUR_PROJECT_REF
+   npx supabase@3.8.0 db push
+   ```
+
+3. Copy the project URL, the publishable key and the secret key from the project's API settings into `.env.local`.
+4. Under **Authentication > URL Configuration**, set the site URL to `http://localhost:3000` and add `http://localhost:3000/**` to the redirect URLs. Add your public address in the same way when you deploy.
+5. Check the result, then restart the app:
+
+   ```bash
+   node --env-file=.env.local supabase/check.mjs           # looks only
+   node --env-file=.env.local supabase/check.mjs --write   # also tests with two temporary users, then deletes them
+   ```
+
+Supabase's built-in email service is for testing: it only sends a few messages an hour, and only to members of your Supabase team. For real users, add your own SMTP server under **Authentication**, or turn on Google sign-in.
+
+To work without an online project, start Docker and run `npx supabase@3.8.0 start`. Use `http://localhost:54321` as the URL and the keys that it prints. Emails arrive at <http://localhost:54324>.
+
+`GET /api/health` returns 200 when the database is reachable and 503 when it is not.
 
 ## Testing
 
@@ -277,7 +301,7 @@ npx eslint src tests     # lint
 npm run build            # production build
 ```
 
-GitHub Actions runs all four on every pull request, checks the Nginx rules in Docker, deploys to a small Kubernetes cluster to test updates and recovery, and checks the metrics and alert rules. Tests for C, C++ and Java are skipped on computers without those compilers.
+GitHub Actions runs all four on every pull request, checks the Nginx rules in Docker, deploys to a small Kubernetes cluster to test updates and recovery, checks the metrics and alert rules, and tests the database permissions on a local Supabase. Tests for C, C++ and Java are skipped on computers without those compilers.
 
 The `test-*.mjs` scripts in the root folder check a running app. Some of them make real Gemini calls and need an API key.
 
@@ -289,7 +313,7 @@ src/components/     UI components
 src/lib/            Interview engine, planning, question banks, resilience
 content/            Source of the coding and aptitude questions
 scripts/            Build and validation scripts for the question banks
-supabase/           Database migrations
+supabase/           Database migrations, local settings and a setup check
 nginx/              Nginx settings and their checks
 k8s/                Kubernetes manifests and a local cluster script
 monitoring/         Prometheus, alerts, Grafana dashboard and load test

@@ -29,6 +29,8 @@ const getNextPath = () => safeNextPath(new URLSearchParams(window.location.searc
 const oauthErrorMessages: Record<string, string> = {
   oauth_cancelled: "Google sign-in was cancelled. You can try again or use email and password.",
   password_link_error: "This password link has expired or was already used. Request a new one, and open it in this same browser.",
+  signup_link_error: "This confirmation link has expired or was already used. Try to sign in. If that does not work, create the account again to get a new link.",
+  signup_other_browser: "Your email address is confirmed. Sign in to continue.",
   oauth_error: "Google sign-in could not be completed. Please try again.",
   auth_code_error: "Google sign-in could not be verified. Please try again.",
   auth_network_error: "We could not reach the sign-in service. Check your internet connection, then try again.",
