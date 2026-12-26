@@ -138,7 +138,7 @@ flowchart LR
 | AI | Google Gemini, Gemini Live, MediaPipe |
 | Data | Supabase (Postgres with row-level security, Auth, Storage) |
 | Code execution | Web Workers, Pyodide, Judge0 |
-| Quality and delivery | Node test runner, ESLint, GitHub Actions, Docker, Nginx |
+| Quality and delivery | Node test runner, ESLint, GitHub Actions, Docker, Nginx, Kubernetes |
 
 ## Getting started
 
@@ -193,6 +193,38 @@ If you connect the app to a new outside service from the browser, add its addres
 bash nginx/check.sh http://localhost:3000
 ```
 
+### Run on Kubernetes
+
+The manifests are in [`k8s/`](k8s). To try them, start a small cluster (k3s) inside one Docker container:
+
+```bash
+bash k8s/local.sh up                 # build, deploy, then open http://localhost:3400
+bash k8s/check.sh                    # test it
+bash k8s/local.sh kubectl get pods   # look around
+bash k8s/local.sh down               # delete the cluster
+```
+
+On Windows, run these in Git Bash. If `.env.local` exists, its values become a Kubernetes secret.
+
+```mermaid
+flowchart LR
+    Visitor --> LB["Service<br/>LoadBalancer"]
+    LB --> N["Nginx<br/>2 pods"]
+    N -->|"each visitor stays<br/>on one pod"| W["Web app<br/>2 to 6 pods"]
+    HPA["Autoscaler"] -.->|"CPU use"| W
+    W --> Out["Supabase, Gemini,<br/>Judge0"]
+    subgraph Companions["Not called by the web app yet"]
+        E["Express"]
+        F["FastAPI"]
+    end
+```
+
+- **Updates:** a new version starts before the old one stops, so visitors see no errors.
+- **Isolation:** pods run without root on a read-only file system, and only Nginx may reach the web app.
+- **Interviews:** without Supabase, an interview is kept in the memory of one pod and is lost when that pod stops. Set up Supabase for real use.
+
+For a real cluster, push the images to a registry, set the names and tags in `k8s/kustomization.yaml`, create the `interviewx-secrets` secret in the `interviewx` namespace, and run `kubectl apply -k k8s`.
+
 ## Configuration
 
 Fill in `.env.local` to turn on the remaining features.
@@ -216,7 +248,7 @@ npx eslint src tests     # lint
 npm run build            # production build
 ```
 
-GitHub Actions runs all four on every pull request, and also builds and starts the Docker containers and checks the Nginx rules. Tests for C, C++ and Java are skipped on computers without those compilers.
+GitHub Actions runs all four on every pull request, checks the Nginx rules in Docker, and deploys to a small Kubernetes cluster to test updates and recovery. Tests for C, C++ and Java are skipped on computers without those compilers.
 
 The `test-*.mjs` scripts in the root folder check a running app. Some of them make real Gemini calls and need an API key.
 
@@ -229,6 +261,8 @@ src/lib/            Interview engine, planning, question banks, resilience
 content/            Source of the coding and aptitude questions
 scripts/            Build and validation scripts for the question banks
 supabase/           Database migrations
+nginx/              Nginx settings and their checks
+k8s/                Kubernetes manifests and a local cluster script
 server/             Companion Express and FastAPI services
 tests/              Automated tests
 docs/               Design notes and screenshots
