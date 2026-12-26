@@ -73,6 +73,12 @@ export function levelAfter(start: number, scores: readonly number[]): number {
   return level;
 }
 
+/** A score from 0 to 100, or null. The model sometimes writes 80 as "80". */
+export function readScore(value: unknown): number | null {
+  const score = typeof value === "string" && value.trim() ? Number(value) : value;
+  return typeof score === "number" && Number.isFinite(score) ? Math.round(Math.max(0, Math.min(100, score))) : null;
+}
+
 /** Checks a tool call from the model. Returns null when there is no answer to grade. */
 export function readAnswer(value: unknown): Pick<AnswerNote, "area" | "skill" | "score" | "evidence" | "gap"> | null {
   if (!value || typeof value !== "object") return null;
