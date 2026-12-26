@@ -1,5 +1,6 @@
 # Without keys:  docker compose up --build
 # With keys:     docker compose --env-file .env.local up --build
+# Monitoring:    add --profile monitoring before "up"
 name: interviewx
 
 services:
@@ -12,6 +13,9 @@ services:
     env_file:
       - path: .env.local
         required: false
+    environment:
+      # Numbers for Prometheus, on a port that is not published.
+      METRICS_PORT: 9464
     # No published port: Nginx is the only way in, and the app trusts the visitor address Nginx sends.
     init: true
     restart: unless-stopped
@@ -39,3 +43,43 @@ services:
       - "127.0.0.1:${FASTAPI_PORT:-8000}:8000"
     init: true
     restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    profiles: [monitoring]
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=15d]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.4
+    profiles: [monitoring]
+    environment:
+      # Anyone on this computer can look. Changing something needs the admin password.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /dashboards/interviewx.json
+    volumes:
+      - ./monitoring/grafana/datasource.yml:/etc/grafana/provisioning/datasources/interviewx.yml:ro
+      - ./monitoring/grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/interviewx.yml:ro
+      - ./monitoring/grafana/interviewx.json:/dashboards/interviewx.json:ro
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3500}:3000"
+    restart: unless-stopped
+
+  load-test:
+    image: grafana/k6:2.4.0
+    profiles: [load-test]
+    command: [run, /load-test.js]
+    volumes:
+      - ./monitoring/load-test.js:/load-test.js:ro
+
+volumes:
+  prometheus:

@@ -1,0 +1,54 @@
+# Alerts show in Prometheus and Grafana. To send them to email or chat, add a contact point in Grafana or an Alertmanager.
+groups:
+  - name: interviewx
+    rules:
+      - alert: WebAppDown
+        expr: (sum(up{job="web"}) or vector(0)) == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: No copy of the web app is answering
+          description: Look at the web container's logs and its last deployment.
+      - alert: CompanionServiceDown
+        expr: up{job=~"express|fastapi"} == 0
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.job }} is not answering"
+          description: Visitors are not affected yet, because the web app does not call this service.
+      - alert: ManyErrors
+        # The health check is left out: it answers 503 on purpose while the database is down.
+        expr: |
+          sum(rate(http_request_duration_seconds_count{job="web", status=~"5..", route!="/api/health"}[5m]))
+            / sum(rate(http_request_duration_seconds_count{job="web", route!="/api/health"}[5m])) > 0.05
+          and sum(rate(http_request_duration_seconds_count{job="web", route!="/api/health"}[5m])) > 0.2
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of requests fail"
+          description: The dashboard shows which route fails. Search the logs for server_error.
+      - alert: SlowPages
+        # API routes are left out, because some of them wait for Gemini.
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="web", route!~"/api/.*"}[5m]))) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "5% of pages take longer than {{ $value | humanizeDuration }}"
+          description: Check CPU and event loop delay. More copies of the web app may help.
+      - alert: GeminiFailing
+        expr: |
+          sum(rate(interviewx_gemini_call_duration_seconds_count{result="failed"}[10m]))
+            / sum(rate(interviewx_gemini_call_duration_seconds_count[10m])) > 0.2
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of Gemini calls fail"
+          description: Check the API key, the quota and Google's status page. The app uses other models or fixed plans meanwhile.
+      - alert: ServicePaused
+        expr: max by (service) (interviewx_circuit_open) == 1
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Calls to {{ $labels.service }} are paused after repeated failures"
+          description: The app is using its backup. It tries the service again every minute.

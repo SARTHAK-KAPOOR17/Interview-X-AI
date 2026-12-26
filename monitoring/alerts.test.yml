@@ -1,0 +1,36 @@
+# promtool test rules alerts.test.yml
+rule_files: [alerts.yml]
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'up{job="web", instance="a"}'
+        values: 1x4 0x20
+    alert_rule_test:
+      - { eval_time: 2m, alertname: WebAppDown, exp_alerts: [] }
+      - eval_time: 5m
+        alertname: WebAppDown
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations:
+              summary: No copy of the web app is answering
+              description: Look at the web container's logs and its last deployment.
+  - interval: 30s
+    input_series:
+      - { series: 'http_request_duration_seconds_count{job="web", route="/", status="200"}', values: 0+90x40 }
+      - { series: 'http_request_duration_seconds_count{job="web", route="/login", status="500"}', values: 0+10x40 }
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: ManyErrors
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations:
+              summary: 10% of requests fail
+              description: The dashboard shows which route fails. Search the logs for server_error.
+  # A failing health check alone is not an error for visitors.
+  - interval: 30s
+    input_series:
+      - { series: 'http_request_duration_seconds_count{job="web", route="/", status="200"}', values: 0+90x40 }
+      - { series: 'http_request_duration_seconds_count{job="web", route="/api/health", status="503"}', values: 0+90x40 }
+    alert_rule_test:
+      - { eval_time: 15m, alertname: ManyErrors, exp_alerts: [] }

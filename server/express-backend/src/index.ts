@@ -3,6 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import dotenv from "dotenv";
+import { collectDefaultMetrics, Histogram, register } from "prom-client";
 
 dotenv.config();
 
@@ -13,6 +14,23 @@ app.use(helmet());
 app.use(cors({ origin: process.env.ALLOWED_ORIGINS?.split(",") || "*" }));
 app.use(express.json({ limit: "10mb" }));
 app.use(morgan("combined"));
+
+collectDefaultMetrics();
+const requests = new Histogram({
+  name: "http_request_duration_seconds",
+  help: "Time to answer a request, by route and status.",
+  labelNames: ["method", "route", "status"],
+  buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],
+});
+app.use((req, res, next) => {
+  const stop = requests.startTimer();
+  // The matched route, not the address, so that ids do not become new names.
+  res.on("finish", () => stop({ method: req.method, route: req.route?.path ?? "not found", status: res.statusCode }));
+  next();
+});
+app.get("/metrics", async (_req: Request, res: Response) => {
+  res.set("Content-Type", register.contentType).send(await register.metrics());
+});
 
 // Health check endpoint for Render
 app.get("/health", (_req: Request, res: Response) => {

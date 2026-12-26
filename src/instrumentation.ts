@@ -8,6 +8,10 @@ export async function register() {
     const { installDirectDns } = await import("@/lib/net/direct-dns");
     installDirectDns();
   }
+  if (process.env.NEXT_RUNTIME === "nodejs" && Number(process.env.METRICS_PORT)) {
+    const { startMetrics } = await import("@/lib/observability/metrics");
+    startMetrics(Number(process.env.METRICS_PORT));
+  }
 }
 
 /** Every unhandled server error becomes one searchable log line, without headers, cookies or query values. */

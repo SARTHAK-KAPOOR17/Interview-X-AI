@@ -138,7 +138,7 @@ flowchart LR
 | AI | Google Gemini, Gemini Live, MediaPipe |
 | Data | Supabase (Postgres with row-level security, Auth, Storage) |
 | Code execution | Web Workers, Pyodide, Judge0 |
-| Quality and delivery | Node test runner, ESLint, GitHub Actions, Docker, Nginx, Kubernetes |
+| Quality and delivery | Node test runner, ESLint, GitHub Actions, Docker, Nginx, Kubernetes, Prometheus, Grafana, k6 |
 
 ## Getting started
 
@@ -225,6 +225,35 @@ flowchart LR
 
 For a real cluster, push the images to a registry, set the names and tags in `k8s/kustomization.yaml`, create the `interviewx-secrets` secret in the `interviewx` namespace, and run `kubectl apply -k k8s`.
 
+### Monitoring
+
+Prometheus collects numbers from the web app and both services every 10 seconds. Grafana shows them.
+
+```bash
+docker compose --profile monitoring up --build   # then open http://localhost:3500
+bash monitoring/check.sh                         # test it
+docker compose run --rm load-test                # one minute of traffic from 50 users
+```
+
+![Grafana dashboard during two load tests](docs/screenshots/grafana.png)
+
+```mermaid
+flowchart LR
+    W["Web app<br/>port 9464, internal"] --> P["Prometheus<br/>keeps 15 days"]
+    E["Express<br/>/metrics"] --> P
+    F["FastAPI<br/>/metrics"] --> P
+    P --> A["6 alerts"]
+    P --> G["Grafana dashboard"]
+    A --> G
+```
+
+- **What is measured:** requests, errors and response times for each route, interviews, Gemini calls and tokens, refused requests, CPU, memory and event loop delay. No personal data is collected.
+- **Alerts:** app down, service down, many errors, slow pages, Gemini failing, and calls paused after failures. They show in Grafana and Prometheus (<http://localhost:9090>). To get them by email or chat, add a contact point in Grafana.
+- **Access:** Nginx does not pass the web app's metrics on to visitors. In Docker, Grafana opens without a login on your own computer only. To change something, log in as `admin` with the password from `GRAFANA_PASSWORD` (`admin` if it is not set).
+- **Kubernetes:** run `bash k8s/local.sh monitoring` after `up`, then open <http://localhost:3401>. The script creates a random password and prints how to read it.
+
+**Load test:** in three runs on a laptop, one copy of the web app answered 412 to 528 requests a second from 50 simultaneous users. No request failed, and 95% finished within 281 to 356 ms. The test covers pages and aptitude questions, not Supabase, Gemini or Nginx.
+
 ## Configuration
 
 Fill in `.env.local` to turn on the remaining features.
@@ -248,7 +277,7 @@ npx eslint src tests     # lint
 npm run build            # production build
 ```
 
-GitHub Actions runs all four on every pull request, checks the Nginx rules in Docker, and deploys to a small Kubernetes cluster to test updates and recovery. Tests for C, C++ and Java are skipped on computers without those compilers.
+GitHub Actions runs all four on every pull request, checks the Nginx rules in Docker, deploys to a small Kubernetes cluster to test updates and recovery, and checks the metrics and alert rules. Tests for C, C++ and Java are skipped on computers without those compilers.
 
 The `test-*.mjs` scripts in the root folder check a running app. Some of them make real Gemini calls and need an API key.
 
@@ -263,6 +292,7 @@ scripts/            Build and validation scripts for the question banks
 supabase/           Database migrations
 nginx/              Nginx settings and their checks
 k8s/                Kubernetes manifests and a local cluster script
+monitoring/         Prometheus, alerts, Grafana dashboard and load test
 server/             Companion Express and FastAPI services
 tests/              Automated tests
 docs/               Design notes and screenshots
