@@ -3,9 +3,6 @@
 -- Includes all 17 tables with Row Level Security (RLS), triggers, and storage setup
 -- ==============================================================================
 
--- Enable UUID extension
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-
 -- ==============================================================================
 -- 1. USERS & PROFILES
 -- ==============================================================================
@@ -23,7 +20,7 @@ CREATE TABLE IF NOT EXISTS public.users (
 
 -- Candidate Profiles Table
 CREATE TABLE IF NOT EXISTS public.candidate_profiles (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
     full_name TEXT NOT NULL,
     headline TEXT,
@@ -43,7 +40,7 @@ CREATE TABLE IF NOT EXISTS public.candidate_profiles (
 
 -- Resumes Table
 CREATE TABLE IF NOT EXISTS public.resumes (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
     file_name TEXT NOT NULL,
     file_path TEXT NOT NULL,
@@ -61,7 +58,7 @@ CREATE TABLE IF NOT EXISTS public.resumes (
 
 -- Skills Table
 CREATE TABLE IF NOT EXISTS public.skills (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     profile_id UUID NOT NULL REFERENCES public.candidate_profiles(id) ON DELETE CASCADE,
     name TEXT NOT NULL,
     category TEXT DEFAULT 'General',
@@ -73,7 +70,7 @@ CREATE TABLE IF NOT EXISTS public.skills (
 
 -- Projects Table
 CREATE TABLE IF NOT EXISTS public.projects (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     profile_id UUID NOT NULL REFERENCES public.candidate_profiles(id) ON DELETE CASCADE,
     title TEXT NOT NULL,
     role_description TEXT,
@@ -128,7 +125,7 @@ CREATE TABLE IF NOT EXISTS public.salary_bands (
 
 -- Interview Configs Table
 CREATE TABLE IF NOT EXISTS public.interview_configs (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
     role_id TEXT NOT NULL REFERENCES public.job_roles(id),
     experience_id TEXT NOT NULL REFERENCES public.experience_levels(id),
@@ -144,7 +141,7 @@ CREATE TABLE IF NOT EXISTS public.interview_configs (
 
 -- Interviews Table
 CREATE TABLE IF NOT EXISTS public.interviews (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
     config_id UUID REFERENCES public.interview_configs(id) ON DELETE SET NULL,
     resume_id UUID REFERENCES public.resumes(id) ON DELETE SET NULL,
@@ -161,7 +158,7 @@ CREATE TABLE IF NOT EXISTS public.interviews (
 
 -- Interview Rounds Table
 CREATE TABLE IF NOT EXISTS public.interview_rounds (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     interview_id UUID NOT NULL REFERENCES public.interviews(id) ON DELETE CASCADE,
     round_number INT NOT NULL,
     panelist_name TEXT NOT NULL,
@@ -173,7 +170,7 @@ CREATE TABLE IF NOT EXISTS public.interview_rounds (
 
 -- Questions Table
 CREATE TABLE IF NOT EXISTS public.questions (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     round_id UUID NOT NULL REFERENCES public.interview_rounds(id) ON DELETE CASCADE,
     question_text TEXT NOT NULL,
     category TEXT NOT NULL,
@@ -185,7 +182,7 @@ CREATE TABLE IF NOT EXISTS public.questions (
 
 -- Answers Table
 CREATE TABLE IF NOT EXISTS public.answers (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     question_id UUID NOT NULL REFERENCES public.questions(id) ON DELETE CASCADE,
     candidate_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
     transcript_text TEXT NOT NULL,
@@ -202,7 +199,7 @@ CREATE TABLE IF NOT EXISTS public.answers (
 
 -- Evaluations Table
 CREATE TABLE IF NOT EXISTS public.evaluations (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     interview_id UUID NOT NULL REFERENCES public.interviews(id) ON DELETE CASCADE,
     panelist_id TEXT NOT NULL,
     panelist_name TEXT NOT NULL,
@@ -216,7 +213,7 @@ CREATE TABLE IF NOT EXISTS public.evaluations (
 
 -- Crisis Scenarios Table
 CREATE TABLE IF NOT EXISTS public.crisis_scenarios (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     interview_id UUID NOT NULL REFERENCES public.interviews(id) ON DELETE CASCADE,
     incident_title TEXT NOT NULL,
     severity TEXT DEFAULT 'P0',
@@ -231,7 +228,7 @@ CREATE TABLE IF NOT EXISTS public.crisis_scenarios (
 
 -- Integrity Events (Resume Truth Map) Table
 CREATE TABLE IF NOT EXISTS public.integrity_events (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     interview_id UUID NOT NULL REFERENCES public.interviews(id) ON DELETE CASCADE,
     resume_id UUID REFERENCES public.resumes(id) ON DELETE SET NULL,
     cv_claim_text TEXT NOT NULL,
@@ -245,7 +242,7 @@ CREATE TABLE IF NOT EXISTS public.integrity_events (
 
 -- Reports Table
 CREATE TABLE IF NOT EXISTS public.reports (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     interview_id UUID NOT NULL REFERENCES public.interviews(id) ON DELETE CASCADE,
     user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
     share_token TEXT NOT NULL UNIQUE,
