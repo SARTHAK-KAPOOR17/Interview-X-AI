@@ -274,7 +274,7 @@ Fill in `.env.local` to turn on the remaining features.
    ```bash
    npx supabase@3.8.0 login
    npx supabase@3.8.0 link --project-ref YOUR_PROJECT_REF
-   npx supabase@3.8.0 db push
+   npx supabase@3.8.0 db push --remote
    ```
 
 3. Copy the project URL, the publishable key and the secret key from the project's API settings into `.env.local`.
