@@ -30,10 +30,10 @@ export default function ExperienceLevelPage() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
         {/* Header */}
         <div className="text-center space-y-3">
-          <Badge variant="cyan">STEP 3 OF 6: SENIORITY & SCRUTINY</Badge>
-          <h1 className="text-3xl font-extrabold text-white">Experience Level Calibration</h1>
-          <p className="text-sm text-slate-300 max-w-2xl mx-auto">
-            Calibrate the depth of inquiry for <span className="text-cyan-300 font-semibold">{selectedRole.title}</span>. Higher tiers encounter aggressive follow-up questions and zero tolerance for buzzword deflection.
+          <Badge variant="cyanOnLight">STEP 3 OF 6: SENIORITY & SCRUTINY</Badge>
+          <h1 className="text-3xl font-extrabold text-slate-900">Experience Level Calibration</h1>
+          <p className="text-sm text-slate-600 max-w-2xl mx-auto">
+            Calibrate the depth of inquiry for <span className="text-cyan-700 font-semibold">{selectedRole.title}</span>. Higher tiers encounter aggressive follow-up questions and zero tolerance for buzzword deflection.
           </p>
         </div>
 
@@ -48,7 +48,7 @@ export default function ExperienceLevelPage() {
                 className={`cursor-pointer rounded-2xl p-6 transition-all duration-300 border relative ${
                   isSelected
                     ? "bg-[#0c142e] border-cyan-400 shadow-xl shadow-cyan-500/20 ring-1 ring-cyan-400/50"
-                    : "bg-[#080d1e]/80 border-slate-800 hover:border-slate-700 hover:bg-[#091024]"
+                    : "bg-[#080d1e] border-slate-800 hover:border-slate-700 hover:bg-[#091024]"
                 }`}
               >
                 <div className="flex items-start justify-between gap-4 mb-3">
@@ -146,9 +146,9 @@ export default function ExperienceLevelPage() {
         </Card>
 
         {/* Navigation Buttons */}
-        <div className="flex items-center justify-between pt-6 border-t border-slate-800">
+        <div className="flex items-center justify-between pt-6 border-t border-slate-300">
           <Link href="/setup/role">
-            <Button variant="ghost" size="md">
+            <Button variant="ghostOnLight" size="md">
               <ArrowLeft className="w-4 h-4 mr-1.5" /> Back to Role
             </Button>
           </Link>

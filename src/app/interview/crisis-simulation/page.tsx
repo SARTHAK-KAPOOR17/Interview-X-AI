@@ -335,7 +335,7 @@ export default function CrisisSimulationPage() {
                       : "bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800"
                   }`}
                 >
-                  <Flame className={`w-3.5 h-3.5 ${isSelected ? "text-rose-400" : "text-slate-500"}`} />
+                  <Flame className={`w-3.5 h-3.5 ${isSelected ? "text-rose-400" : "text-slate-400"}`} />
                   <span>{sc.shortName}</span>
                 </button>
               );
@@ -351,7 +351,7 @@ export default function CrisisSimulationPage() {
           <div className="space-y-1 flex-1">
             <div className="flex items-center justify-between text-[11px] font-mono">
               <span className="text-cyan-400 font-bold uppercase">Dynamic AI Interviewer Inject</span>
-              <span className="text-slate-500">Reactive Decision Branching</span>
+              <span className="text-slate-400">Reactive Decision Branching</span>
             </div>
             <p className="text-xs text-slate-200 leading-relaxed font-mono">
               {aiEvents[aiEvents.length - 1]}
@@ -377,7 +377,7 @@ export default function CrisisSimulationPage() {
                 style={{ width: `${Math.min(100, metrics.cpuPercent)}%` }}
               />
             </div>
-            <span className="text-[10px] text-slate-500 font-mono">Cluster Compute Nodes</span>
+            <span className="text-[10px] text-slate-400 font-mono">Cluster Compute Nodes</span>
           </div>
 
           {/* P99 Latency Metric */}
@@ -394,7 +394,7 @@ export default function CrisisSimulationPage() {
                 style={{ width: `${Math.min(100, (metrics.latencyMs / 4000) * 100)}%` }}
               />
             </div>
-            <span className="text-[10px] text-slate-500 font-mono">Target: &lt; 50ms</span>
+            <span className="text-[10px] text-slate-400 font-mono">Target: &lt; 50ms</span>
           </div>
 
           {/* Error Rate Metric */}
@@ -411,7 +411,7 @@ export default function CrisisSimulationPage() {
                 style={{ width: `${Math.min(100, (metrics.errorRatePercent / 60) * 100)}%` }}
               />
             </div>
-            <span className="text-[10px] text-slate-500 font-mono">Failing Ingress Traffic</span>
+            <span className="text-[10px] text-slate-400 font-mono">Failing Ingress Traffic</span>
           </div>
 
           {/* Custom Scenario Metric */}
@@ -436,7 +436,7 @@ export default function CrisisSimulationPage() {
                 style={{ width: `${isResolved ? 20 : metrics.primaryResourceMetric.percentage}%` }}
               />
             </div>
-            <span className="text-[10px] text-slate-500 font-mono">{scenario.affectedService}</span>
+            <span className="text-[10px] text-slate-400 font-mono">{scenario.affectedService}</span>
           </div>
         </div>
 
@@ -572,7 +572,7 @@ export default function CrisisSimulationPage() {
 
               <div className="space-y-1 text-xs">
                 {appliedMitigations.length === 0 ? (
-                  <div className="text-slate-500 text-[11px] italic">No mitigation runbooks executed yet.</div>
+                  <div className="text-slate-400 text-[11px] italic">No mitigation runbooks executed yet.</div>
                 ) : (
                   appliedMitigations.map((action, i) => (
                     <div key={i} className="flex items-center gap-1.5 text-emerald-400 font-mono text-[11px]">

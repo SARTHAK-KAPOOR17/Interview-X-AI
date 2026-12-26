@@ -96,9 +96,9 @@ export default function ResumeAnalysisPage() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
         {/* Header */}
         <div className="text-center space-y-3">
-          <Badge variant="cyan">STEP 1 OF 6: FORENSIC CV PARSING & STORAGE</Badge>
-          <h1 className="text-3xl font-extrabold text-white">Resume Ingestion & Verification Scan</h1>
-          <p className="text-sm text-slate-300 max-w-2xl mx-auto">
+          <Badge variant="cyanOnLight">STEP 1 OF 6: FORENSIC CV PARSING & STORAGE</Badge>
+          <h1 className="text-3xl font-extrabold text-slate-900">Resume Ingestion & Verification Scan</h1>
+          <p className="text-sm text-slate-600 max-w-2xl mx-auto">
             Uploaded resumes are stored in a private Supabase Storage bucket protected by PostgreSQL Row Level Security (RLS) before neural claim extraction.
           </p>
         </div>
@@ -107,7 +107,7 @@ export default function ResumeAnalysisPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Main Upload Dropzone */}
           <div className="md:col-span-2 space-y-4">
-            <div className="relative border-2 border-dashed border-cyan-500/30 hover:border-cyan-400/60 rounded-2xl bg-[#090e23]/70 backdrop-blur-md p-8 text-center transition-all">
+            <div className="relative border-2 border-dashed border-cyan-500/30 hover:border-cyan-400/60 rounded-2xl bg-[#090e23] backdrop-blur-md p-8 text-center transition-all">
               <input
                 type="file"
                 id="resume-file"
@@ -128,7 +128,7 @@ export default function ResumeAnalysisPage() {
                     {selectedFile ? selectedFile : "Click to select or drag and drop your resume PDF"}
                   </h3>
                   <p className="text-xs text-slate-400 mt-1">
-                    Accepts PDF files up to 15MB. Encrypted via Supabase Storage.
+                    Accepts PDF files up to 5 MB. Encrypted via Supabase Storage.
                   </p>
                 </div>
               </label>
@@ -207,7 +207,7 @@ export default function ResumeAnalysisPage() {
               </CardContent>
             </Card>
 
-            <div className="p-4 rounded-xl bg-violet-950/20 border border-violet-500/30 text-xs text-slate-300 space-y-1.5">
+            <div className="p-4 rounded-xl bg-violet-950 border border-violet-500/30 text-xs text-slate-300 space-y-1.5">
               <div className="font-semibold text-violet-300 flex items-center gap-1.5">
                 <Cpu className="w-3.5 h-3.5" /> Active Candidate
               </div>
@@ -292,9 +292,9 @@ export default function ResumeAnalysisPage() {
         )}
 
         {/* Navigation Controls */}
-        <div className="flex items-center justify-between pt-6 border-t border-slate-800">
+        <div className="flex items-center justify-between pt-6 border-t border-slate-300">
           <Link href="/dashboard">
-            <Button variant="ghost" size="md">
+            <Button variant="ghostOnLight" size="md">
               &larr; Back to Dashboard
             </Button>
           </Link>

@@ -15,9 +15,9 @@ export default function SalaryPackagePage() {
       <SetupStepper />
       <div className="mx-auto max-w-5xl space-y-8 px-4 pt-8 sm:px-6 lg:px-8">
         <header className="space-y-3 text-center">
-          <Badge variant="cyan">STEP 4 OF 6: TARGET PACKAGE</Badge>
-          <h1 className="text-3xl font-extrabold text-white">Choose a package band</h1>
-          <p className="mx-auto max-w-2xl text-sm text-slate-300">We use this range to calibrate question depth for {selectedRole.title}. It does not predict or guarantee compensation.</p>
+          <Badge variant="cyanOnLight">STEP 4 OF 6: TARGET PACKAGE</Badge>
+          <h1 className="text-3xl font-extrabold text-slate-900">Choose a package band</h1>
+          <p className="mx-auto max-w-2xl text-sm text-slate-600">We use this range to calibrate question depth for {selectedRole.title}. It does not predict or guarantee compensation.</p>
         </header>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -29,7 +29,7 @@ export default function SalaryPackagePage() {
                 type="button"
                 aria-pressed={selected}
                 onClick={() => setSelectedSalary(option)}
-                className={`rounded-2xl border p-5 text-left transition-colors ${selected ? "border-cyan-400 bg-[#0b142f] ring-1 ring-cyan-400/50" : "border-slate-800 bg-[#080d1e]/80 hover:border-slate-600"}`}
+                className={`rounded-2xl border p-5 text-left transition-colors ${selected ? "border-cyan-400 bg-[#0b142f] ring-1 ring-cyan-400/50" : "border-slate-800 bg-[#080d1e] hover:border-slate-600"}`}
               >
                 <span className="flex items-center justify-between gap-3">
                   <span className="flex items-center gap-2 text-2xl font-bold text-white"><IndianRupee size={20} className="text-cyan-300" />{option.bracket}</span>
@@ -43,8 +43,8 @@ export default function SalaryPackagePage() {
           })}
         </div>
 
-        <div className="flex items-center justify-between border-t border-slate-800 pt-6">
-          <Link href="/setup/experience"><Button variant="ghost" size="md"><ArrowLeft className="mr-1.5 h-4 w-4" />Back to Experience</Button></Link>
+        <div className="flex items-center justify-between border-t border-slate-300 pt-6">
+          <Link href="/setup/experience"><Button variant="ghostOnLight" size="md"><ArrowLeft className="mr-1.5 h-4 w-4" />Back to Experience</Button></Link>
           <Link href="/setup/duration"><Button variant="gradient" size="md" className="px-6">Next: Duration Selection<ArrowRight className="ml-1.5 h-4 w-4" /></Button></Link>
         </div>
       </div>
