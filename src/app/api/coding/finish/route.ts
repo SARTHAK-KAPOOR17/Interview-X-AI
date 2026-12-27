@@ -17,10 +17,10 @@ export async function POST(request: NextRequest) {
     if (outcome === "time_expired" && (!session.codingRoundActivation || Date.now() < session.codingRoundActivation.endsAt)) {
       return NextResponse.json({ error: "The shared coding assessment timer has not expired." }, { status: 409 });
     }
-    const { data: rows } = await createAdminClient().from("coding_submissions")
+    const [{ data: rows }, { data: assessmentRow }] = await Promise.all([createAdminClient().from("coding_submissions")
       .select("question_index,language,submission_status,coding_score,public_tests_passed,public_tests_total,hidden_tests_passed,hidden_tests_total")
-      .eq("session_id", session.sessionId).order("question_index", { ascending: true });
-    const { data: assessmentRow } = await createAdminClient().from("coding_problems").select("problem").eq("session_id", session.sessionId).eq("user_id", userId).maybeSingle();
+      .eq("session_id", session.sessionId).order("question_index", { ascending: true }),
+      createAdminClient().from("coding_problems").select("problem").eq("session_id", session.sessionId).eq("user_id", userId).maybeSingle()]);
     const questions = (assessmentRow?.problem as { questions?: Array<{ title?: string }> } | undefined)?.questions || [];
     const assessmentSummary = (rows || []).map((row) => {
       const index = Number(row.question_index || 0);

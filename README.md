@@ -356,6 +356,7 @@ Fill in `.env.local` to turn on the remaining features.
 | `GITHUB_TOKEN` (optional, server only) | Opening more than about 15 repositories an hour. A token without any permission is enough |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Sign-in and saved progress |
 | `SUPABASE_SECRET_KEY` (server only) | Interview sessions that survive a restart, and shared rate limits |
+| `SUPABASE_READ_URL` (optional, server only) | A read replica, see [Database](#database) |
 | `JUDGE0_API_URL`, `JUDGE0_API_KEY` | Running Java, C++ and C. `http://localhost:2358` for the code runner below, or a Judge0 server |
 | `KAFKA_BROKERS`, `REDIS_URL` | Optional: scoring in the background and shared counters, see [Queue and cache](#queue-and-cache) |
 | `SIMLI_API_KEY`, `TAVUS_API_KEY` | Optional photorealistic avatars |
@@ -382,7 +383,16 @@ Fill in `.env.local` to turn on the remaining features.
 
 Supabase's built-in email service is for testing: it only sends a few messages an hour, and only to members of your Supabase team. For real users, add your own SMTP server under **Authentication**, or turn on Google sign-in.
 
+After an update with new files in `supabase/migrations/`, run `db push --remote` again. The app works before that too, only slower.
+
 To work without an online project, start Docker and run `npx supabase@3.8.0 start`. Use `http://localhost:54321` as the URL and the keys that it prints. Emails arrive at <http://localhost:54324>.
+
+### Database
+
+- **Short reports for lists:** the dashboard and the history read a stored summary of each interview. A whole conversation is read again only when that interview has changed. In a test with 120 interviews, the list took 221 KB from the database instead of 2,658 KB.
+- **Totals in the database:** coding and aptitude progress are added up there. 900 aptitude answers come back as 2 KB instead of 105 KB.
+- **Large tables in eight parts:** coding submissions and aptitude answers are split by person, and camera events by interview. A query opens one part and its small index.
+- **Read replica:** with `SUPABASE_READ_URL`, lists and totals are read from a copy of the database. When the copy fails, the main database answers. Replicas are a paid Supabase feature.
 
 `GET /api/health` returns 200 when the database is reachable and 503 when it is not.
 

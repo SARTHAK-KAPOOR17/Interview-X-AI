@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { APTITUDE_QUESTIONS } from "../src/lib/aptitude/question-bank.ts";
-import { buildAptitudeProfile, evaluateAptitudeAnswers, loadQuestion, loadQuestions, locateQuestion, pickAssessment, publicQuestion, topicCounts, topicQuestionIds } from "../src/lib/aptitude/runtime.ts";
+import { aptitudeTotals, buildAptitudeProfile, evaluateAptitudeAnswers, loadQuestion, loadQuestions, locateQuestion, pickAssessment, publicQuestion, topicCounts, topicQuestionIds } from "../src/lib/aptitude/runtime.ts";
 import { estimateQuestions, MAX_ASSESSMENT_QUESTIONS, questionSeconds } from "../src/lib/aptitude/assessment-math.ts";
 import { minutesBetween, packQuestionIds, storedCount, unpackQuestionIds } from "../src/lib/aptitude/assessment-storage.ts";
 import { APTITUDE_SECTIONS } from "../src/lib/aptitude/sections.ts";
@@ -97,11 +97,11 @@ test("grading counts right, wrong and skipped answers", async () => {
 test("the profile reports progress per topic, streaks and weak topics", () => {
   const now = Date.parse("2026-05-10T12:00:00Z");
   const row = (question_id, is_correct, daysAgo) => ({ question_id, is_correct, time_spent_ms: 1000, created_at: new Date(now - daysAgo * 86_400_000).toISOString() });
-  const profile = buildAptitudeProfile([row("qa-percent-01", true, 0), row("qa-percent-01", false, 1), row("percentage.2", false, 1), row("percentage.3", false, 1), row("percentage.4", false, 3)], now);
+  const profile = buildAptitudeProfile(aptitudeTotals([row("qa-percent-01", true, 0), row("qa-percent-01", false, 1), row("percentage.2", false, 1), row("percentage.3", false, 1), row("percentage.4", false, 3)]), now);
   assert.deepEqual(profile.topics.percentage, { attempts: 5, right: 1, tried: 4, solved: 1, timeMs: 5000 });
   assert.equal(profile.latest["qa-percent-01"], true);
   assert.equal(profile.streakDays, 2);
   assert.deepEqual(profile.weakTopics, ["percentage"]);
   assert.equal(profile.lastTopicId, "percentage");
-  assert.equal(buildAptitudeProfile([]).accuracy, 0);
+  assert.equal(buildAptitudeProfile(aptitudeTotals([])).accuracy, 0);
 });

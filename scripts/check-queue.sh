@@ -6,9 +6,15 @@ export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/.." || exit 1
 failed=0
 ok() { if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: expected '$3', got '$2'"; failed=1; fi; }
-if [ "${1:-}" = k8s ]; then on() { local s=$1; shift; case $s in kafka) s=statefulset/kafka ;; *) s=deploy/$s ;; esac; bash k8s/local.sh kubectl exec -i "$s" -- "$@"; }
-else on() { local s=$1; shift; docker compose -f compose.yaml -f compose.queue.yaml exec -T "$s" "$@"; }; fi
-number() { on worker node -e "fetch('http://127.0.0.1:9464/metrics').then((r) => r.text()).then(console.log)" < /dev/null | grep -F "$1 " | awk '{print $NF}'; }
+if [ "${1:-}" = k8s ]; then on() { local s=$1; shift; case $s in kafka) s=statefulset/kafka ;; pod/*) ;; *) s=deploy/$s ;; esac; bash k8s/local.sh kubectl exec -i "$s" -- "$@"; }
+  workers() { bash k8s/local.sh kubectl get pods -l app=worker --field-selector=status.phase=Running -o name < /dev/null; }
+  ask() { on "$@"; }
+else on() { local s=$1; shift; docker compose -f compose.yaml -f compose.queue.yaml exec -T "$s" "$@"; }
+  workers() { docker compose -f compose.yaml -f compose.queue.yaml ps -q worker; }
+  ask() { docker exec "$@"; }
+fi
+# Any of the workers may take a message, so their numbers are added up.
+number() { for w in $(workers); do ask "$w" node -e "fetch('http://127.0.0.1:9464/metrics').then((r) => r.text()).then(console.log)" < /dev/null; done | grep -F "$1 " | awk '{sum += $NF} END {print sum + 0}'; }
 send() { on kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic interview.completed 2> /dev/null; }
 grows() { for _ in $(seq 30); do [ "$(number "$1")" -gt "$2" ] 2> /dev/null && { echo yes; return; }; sleep 1; done; echo no; }
 
