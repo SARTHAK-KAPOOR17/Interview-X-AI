@@ -1,5 +1,6 @@
 "use client";
 
+import { PageSkeleton } from "@/components/ui/Skeleton";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -23,7 +24,7 @@ function Ticker({ target }: { target: number }) {
     const timer = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
     return () => clearInterval(timer);
   }, []);
-  return <span className={`inline-flex items-center gap-1.5 tabular-nums ${seconds > target ? "text-amber-700" : "text-slate-600"}`}><Timer size={15} />{clock(seconds)}<span className="text-slate-500">of {clock(target)}</span></span>;
+  return <span className={`inline-flex items-center gap-1.5 tabular-nums ${seconds > target ? "text-warn" : "text-soft"}`}><Timer size={15} />{clock(seconds)}<span className="text-faint">of {clock(target)}</span></span>;
 }
 
 export default function PracticePlayer({ source }: { source: PracticeSource }) {
@@ -126,28 +127,28 @@ export default function PracticePlayer({ source }: { source: PracticeSource }) {
   }, [answer, go, index, shown, toggleSaved]);
 
   const problem = loadError || (savedSet && status === "error" ? profileError : "");
-  if (problem) return <Message title="These questions did not load" text={problem} action={<button type="button" onClick={() => { setLoadError(""); setTurn((value) => value + 1); reload(); }} className="rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700">Retry</button>} />;
-  if (savedSet && status === "signed-out") return <Message title="Sign in to see your saved work" text="Mistakes and saved questions belong to your account." action={<Link href={`/login?next=${encodeURIComponent(`/aptitude/practice?set=${source.set}`)}`} className="rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700">Sign in</Link>} />;
-  if (!questions) return <div className="mx-auto max-w-4xl animate-pulse px-4 py-10" role="status"><span className="sr-only">Loading questions</span><div className="h-8 w-64 rounded bg-slate-200" /><div className="mt-8 h-96 rounded-2xl bg-slate-200/70" /></div>;
-  if (!questions.length) return <Message title={source.set === "mistakes" ? "Nothing to correct" : "No saved questions yet"} text={source.set === "mistakes" ? "Every question you have tried was right the last time." : "Press S on any question to keep it here."} action={<Link href="/aptitude" className="rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700">Choose a topic</Link>} />;
+  if (problem) return <Message title="These questions did not load" text={problem} action={<button type="button" onClick={() => { setLoadError(""); setTurn((value) => value + 1); reload(); }} className="rounded-xl bg-lamp px-5 py-3 font-semibold text-night hover:bg-lamp-bright">Retry</button>} />;
+  if (savedSet && status === "signed-out") return <Message title="Sign in to see your saved work" text="Mistakes and saved questions belong to your account." action={<Link href={`/login?next=${encodeURIComponent(`/aptitude/practice?set=${source.set}`)}`} className="rounded-xl bg-lamp px-5 py-3 font-semibold text-night hover:bg-lamp-bright">Sign in</Link>} />;
+  if (!questions) return <PageSkeleton label="Loading questions" />;
+  if (!questions.length) return <Message title={source.set === "mistakes" ? "Nothing to correct" : "No saved questions yet"} text={source.set === "mistakes" ? "Every question you have tried was right the last time." : "Press S on any question to keep it here."} action={<Link href="/aptitude" className="rounded-xl bg-lamp px-5 py-3 font-semibold text-night hover:bg-lamp-bright">Choose a topic</Link>} />;
 
   return <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
     <header className="flex flex-wrap items-center gap-x-5 gap-y-3">
-      <Link href="/aptitude" aria-label="All topics" className="grid size-10 place-items-center rounded-full border border-slate-300 bg-white text-slate-700 hover:border-slate-500"><ArrowLeft size={18} /></Link>
-      <div className="mr-auto"><h1 className="text-2xl font-bold tracking-tight text-slate-950">{title}</h1><p className="text-sm text-slate-600">{topic ? `${section?.title}, ${questions.length} questions` : `${questions.length} questions`}</p></div>
-      {tried.length > 0 && <p className="text-sm text-slate-700" aria-live="polite"><b className="text-lg tabular-nums text-slate-950">{rightCount} of {tried.length}</b> right this session</p>}
-      {topic && <Link href={`/aptitude/assessment?topics=${topic.id}`} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 hover:border-slate-500"><Timer size={16} />Test this topic</Link>}
+      <Link href="/aptitude" aria-label="All topics" className="grid size-10 place-items-center rounded-full border border-edge bg-panel text-soft hover:border-edge"><ArrowLeft size={18} /></Link>
+      <div className="mr-auto"><h1 className="text-2xl font-bold tracking-tight text-ink">{title}</h1><p className="text-sm text-soft">{topic ? `${section?.title}, ${questions.length} questions` : `${questions.length} questions`}</p></div>
+      {tried.length > 0 && <p className="text-sm text-soft" aria-live="polite"><b className="text-lg tabular-nums text-ink">{rightCount} of {tried.length}</b> right this session</p>}
+      {topic && <Link href={`/aptitude/assessment?topics=${topic.id}`} className="inline-flex items-center gap-2 rounded-lg border border-edge bg-panel px-4 py-2.5 text-sm font-semibold text-ink hover:border-edge"><Timer size={16} />Test this topic</Link>}
     </header>
 
     <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <section aria-label="Question" className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        {!current ? <p className="p-12 text-center text-slate-600">No question matches this filter. Choose “All” to see every question.</p> : <>
-          <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-5 py-3 text-sm sm:px-7">
-            <span className="font-semibold tabular-nums text-slate-950">Question {questions.indexOf(current) + 1}</span>
+      <section aria-label="Question" className="min-w-0 overflow-hidden rounded-2xl border border-line bg-panel">
+        {!current ? <p className="p-12 text-center text-soft">No question matches this filter. Choose “All” to see every question.</p> : <>
+          <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3 text-sm sm:px-7">
+            <span className="font-semibold tabular-nums text-ink">Question {questions.indexOf(current) + 1}</span>
             <span className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${LEVEL_STYLE[current.difficulty]}`}>{current.difficulty}</span>
-            {!topic && <span className="text-slate-600">{topicById(current.topicId)?.name}</span>}
+            {!topic && <span className="text-soft">{topicById(current.topicId)?.name}</span>}
             <span className="ml-auto">{!reply && <Ticker key={current.id} target={current.seconds} />}</span>
-            <button type="button" onClick={() => void toggleSaved()} aria-pressed={isSaved} aria-label={isSaved ? "Remove from saved questions" : "Save this question"} className={`rounded-lg p-2 transition-colors ${isSaved ? "text-amber-500" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"}`}><Bookmark size={18} fill={isSaved ? "currentColor" : "none"} /></button>
+            <button type="button" onClick={() => void toggleSaved()} aria-pressed={isSaved} aria-label={isSaved ? "Remove from saved questions" : "Save this question"} className={`rounded-lg p-2 transition-colors ${isSaved ? "text-warn" : "text-faint hover:bg-raised hover:text-ink"}`}><Bookmark size={18} fill={isSaved ? "currentColor" : "none"} /></button>
           </div>
           <AnimatePresence mode="wait" initial={false} custom={direction}>
             <motion.div key={current.id} initial={reduceMotion ? false : { opacity: 0, x: direction * 28 }} animate={{ opacity: 1, x: 0 }} exit={reduceMotion ? undefined : { opacity: 0, x: direction * -28 }} transition={{ duration: 0.16 }} className="p-5 sm:p-7">
@@ -155,31 +156,31 @@ export default function PracticePlayer({ source }: { source: PracticeSource }) {
               {reply && <Solution answer={reply} correct={reply.selected === null ? null : reply.selected === reply.correctOption} />}
             </motion.div>
           </AnimatePresence>
-          {notice && <p role="alert" className="mx-5 mb-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:mx-7">{notice}</p>}
-          <footer className="flex items-center gap-3 border-t border-slate-100 px-5 py-4 sm:px-7">
-            <button type="button" onClick={() => go(shown[index - 1])} disabled={index <= 0} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40"><ChevronLeft size={18} />Previous</button>
-            {!reply && <button type="button" onClick={() => void answer(null)} disabled={checking !== null} className="ml-auto whitespace-nowrap rounded-lg px-3 py-2.5 font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950">Show answer</button>}
-            <button type="button" onClick={() => go(shown[index + 1])} disabled={index >= shown.length - 1} className={`inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white hover:bg-blue-700 disabled:opacity-40 ${reply ? "ml-auto" : ""}`}>{reply ? "Next" : "Skip"}<ChevronRight size={18} /></button>
+          {notice && <p role="alert" className="mx-5 mb-4 rounded-lg bg-warn/12 px-4 py-3 text-sm text-warn sm:mx-7">{notice}</p>}
+          <footer className="flex items-center gap-3 border-t border-line px-5 py-4 sm:px-7">
+            <button type="button" onClick={() => go(shown[index - 1])} disabled={index <= 0} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 font-semibold text-soft hover:bg-raised disabled:opacity-40"><ChevronLeft size={18} />Previous</button>
+            {!reply && <button type="button" onClick={() => void answer(null)} disabled={checking !== null} className="ml-auto whitespace-nowrap rounded-lg px-3 py-2.5 font-medium text-soft hover:bg-raised hover:text-ink">Show answer</button>}
+            <button type="button" onClick={() => go(shown[index + 1])} disabled={index >= shown.length - 1} className={`inline-flex items-center gap-1.5 rounded-lg bg-lamp px-5 py-2.5 font-semibold text-night hover:bg-lamp-bright disabled:opacity-40 ${reply ? "ml-auto" : ""}`}>{reply ? "Next" : "Skip"}<ChevronRight size={18} /></button>
           </footer>
         </>}
       </section>
 
       <aside className="space-y-5 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">
-        <section aria-label="All questions" className="rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="flex flex-wrap gap-1.5">{FILTERS.map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => { setFilter(id); setCurrentId(null); }} className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${filter === id ? "bg-slate-950 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>{label}</button>)}</div>
+        <section aria-label="All questions" className="rounded-2xl border border-line bg-panel p-4">
+          <div className="flex flex-wrap gap-1.5">{FILTERS.map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => { setFilter(id); setCurrentId(null); }} className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${filter === id ? "bg-ink text-page" : "bg-raised text-soft hover:bg-line"}`}>{label}</button>)}</div>
           <div className="mt-4 grid max-h-72 grid-cols-7 gap-2 overflow-y-auto p-1 sm:grid-cols-10 lg:grid-cols-6">{shown.map((question) => {
             const mark = state(question.id);
             const active = question === current;
-            return <button key={question.id} type="button" onClick={() => go(question)} aria-current={active || undefined} aria-label={`Question ${questions.indexOf(question) + 1}, ${mark === "new" ? "not tried" : mark}`} className={`grid aspect-square place-items-center rounded-full border-[1.5px] text-xs font-semibold tabular-nums transition ${mark === "right" ? "border-emerald-600 bg-emerald-600 text-white" : mark === "wrong" ? "border-rose-500 bg-rose-50 text-rose-700" : "border-slate-300 text-slate-600 hover:border-slate-600"} ${active ? "ring-2 ring-blue-600 ring-offset-2" : ""}`}>{questions.indexOf(question) + 1}</button>;
+            return <button key={question.id} type="button" onClick={() => go(question)} aria-current={active || undefined} aria-label={`Question ${questions.indexOf(question) + 1}, ${mark === "new" ? "not tried" : mark}`} className={`grid aspect-square place-items-center rounded-full border-[1.5px] text-xs font-semibold tabular-nums transition ${mark === "right" ? "border-good bg-good text-on" : mark === "wrong" ? "border-bad bg-bad/12 text-bad" : "border-edge text-soft hover:border-edge"} ${active ? "ring-2 ring-beam ring-offset-2" : ""}`}>{questions.indexOf(question) + 1}</button>;
           })}</div>
         </section>
-        {notes.length > 0 && <details className="group rounded-2xl border border-slate-200 bg-white p-4"><summary className="flex cursor-pointer list-none items-center gap-2 font-semibold text-slate-900"><Lightbulb size={17} className="text-amber-500" />Rules for this topic<ChevronRight size={16} className="ml-auto text-slate-500 transition-transform group-open:rotate-90" /></summary><ul className="mt-3 space-y-2.5 text-sm leading-6 text-slate-700">{notes.map((note) => <li key={note} className="border-t border-slate-100 pt-2.5">{note}</li>)}</ul></details>}
-        <p className="hidden px-1 text-xs leading-5 text-slate-600 lg:block">Keys: {LETTERS.join(" ")} to answer, arrow keys to move, S to save.</p>
+        {notes.length > 0 && <details className="group rounded-2xl border border-line bg-panel p-4"><summary className="flex cursor-pointer list-none items-center gap-2 font-semibold text-ink"><Lightbulb size={17} className="text-warn" />Rules for this topic<ChevronRight size={16} className="ml-auto text-faint transition-transform group-open:rotate-90" /></summary><ul className="mt-3 space-y-2.5 text-sm leading-6 text-soft">{notes.map((note) => <li key={note} className="border-t border-line pt-2.5">{note}</li>)}</ul></details>}
+        <p className="hidden px-1 text-xs leading-5 text-soft lg:block">Keys: {LETTERS.join(" ")} to answer, arrow keys to move, S to save.</p>
       </aside>
     </div>
   </div>;
 }
 
 export function Message({ title, text, action }: { title: string; text: string; action: React.ReactNode }) {
-  return <div className="mx-auto max-w-lg px-4 py-24 text-center"><h1 className="text-2xl font-bold text-slate-950">{title}</h1><p className="mb-7 mt-3 leading-7 text-slate-600">{text}</p>{action}</div>;
+  return <div className="mx-auto max-w-lg px-4 py-24 text-center"><h1 className="text-2xl font-bold text-ink">{title}</h1><p className="mb-7 mt-3 leading-7 text-soft">{text}</p>{action}</div>;
 }

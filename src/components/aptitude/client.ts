@@ -44,14 +44,14 @@ export const messageOf = (cause: unknown) => cause instanceof Error ? cause.mess
 
 /** One accent per section, used for bubbles, tabs and progress. */
 export const ACCENT: Record<AptitudeSection, { text: string; fill: string; soft: string; border: string; hex: string }> = {
-  quantitative: { text: "text-blue-700", fill: "bg-blue-600", soft: "bg-blue-50", border: "border-blue-600", hex: "#2563eb" },
-  logical: { text: "text-violet-700", fill: "bg-violet-600", soft: "bg-violet-50", border: "border-violet-600", hex: "#7c3aed" },
-  verbal: { text: "text-teal-700", fill: "bg-teal-600", soft: "bg-teal-50", border: "border-teal-600", hex: "#0d9488" },
-  "verbal-reasoning": { text: "text-orange-700", fill: "bg-orange-600", soft: "bg-orange-50", border: "border-orange-600", hex: "#ea580c" },
+  quantitative: { text: "text-ink", fill: "bg-series-1", soft: "bg-series-1/15", border: "border-series-1", hex: "var(--color-series-1)" },
+  logical: { text: "text-ink", fill: "bg-series-2", soft: "bg-series-2/15", border: "border-series-2", hex: "var(--color-series-2)" },
+  verbal: { text: "text-ink", fill: "bg-series-3", soft: "bg-series-3/15", border: "border-series-3", hex: "var(--color-series-3)" },
+  "verbal-reasoning": { text: "text-ink", fill: "bg-series-4", soft: "bg-series-4/15", border: "border-series-4", hex: "var(--color-series-4)" },
 };
 
 export const LETTERS = ["A", "B", "C", "D"];
-export const LEVEL_STYLE = { easy: "bg-emerald-50 text-emerald-700", medium: "bg-amber-50 text-amber-800", hard: "bg-rose-50 text-rose-700" };
+export const LEVEL_STYLE = { easy: "bg-good/12 text-good", medium: "bg-warn/12 text-warn", hard: "bg-bad/12 text-bad" };
 export const clock = (seconds: number) => {
   const total = Math.max(0, Math.floor(seconds));
   const hours = Math.floor(total / 3600);

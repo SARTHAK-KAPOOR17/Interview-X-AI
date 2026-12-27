@@ -23,7 +23,6 @@ export interface JobRole {
   title: string;
   track: string;
   difficulty: "Hard" | "Extreme" | "Principal";
-  demand: string;
   description: string;
   competencies: string[];
   techStack: string[];
@@ -101,7 +100,6 @@ export const AVAILABLE_ROLES: JobRole[] = [
     title: "Backend Engineer / Architect",
     track: "Backend & Distributed Systems",
     difficulty: "Principal",
-    demand: "Top 1% Tier",
     description: "Design fault-tolerant high-throughput event loops, consensus engines, and multi-region data replication meshes.",
     competencies: ["Consensus Algorithms (Raft/Paxos)", "Kafka / Redpanda Streaming", "Partitioning & Sharding", "Observability & Latency Optimization"],
     techStack: ["Go", "Rust", "Kafka", "PostgreSQL", "etcd", "eBPF"],
@@ -111,7 +109,6 @@ export const AVAILABLE_ROLES: JobRole[] = [
     title: "Full Stack Architect",
     track: "Full Stack & Web",
     difficulty: "Extreme",
-    demand: "High Demand",
     description: "Architect high-performance client-server applications, realtime websockets, edge rendering, and secure APIs.",
     competencies: ["Next.js App Router / RSC", "State Sync & WebSockets", "GraphQL / REST API Federation", "Web Security & Performance"],
     techStack: ["TypeScript", "Next.js", "Node.js", "Redis", "Tailwind", "Docker"],
@@ -121,7 +118,6 @@ export const AVAILABLE_ROLES: JobRole[] = [
     title: "Frontend Architect",
     track: "UI & Browser Architecture",
     difficulty: "Hard",
-    demand: "High Demand",
     description: "Advanced browser internals, render tree pipeline, state machines, design systems, and extreme Core Web Vitals optimization.",
     competencies: ["Core Web Vitals (INP/LCP/CLS)", "State Machines & Signals", "Browser Compositor Internals", "Accessible Design Systems"],
     techStack: ["TypeScript", "React", "Next.js", "Web Workers", "WebSockets", "Tailwind"],
@@ -131,7 +127,6 @@ export const AVAILABLE_ROLES: JobRole[] = [
     title: "Java Systems Architect",
     track: "Enterprise JVM & High-Performance Java",
     difficulty: "Principal",
-    demand: "High Demand",
     description: "JVM internal memory model, garbage collection mechanics (ZGC/Shenandoah), Project Loom virtual threads, and Spring Boot at scale.",
     competencies: ["JVM JMM & Bytecode", "Low-Latency GC (ZGC/Shenandoah)", "Project Loom Virtual Threads", "Spring Boot & WebFlux"],
     techStack: ["Java 21+", "Spring Boot", "Netty", "PostgreSQL", "Kafka", "Docker"],
@@ -141,7 +136,6 @@ export const AVAILABLE_ROLES: JobRole[] = [
     title: "Android Systems Engineer",
     track: "Mobile Systems & Android OS",
     difficulty: "Extreme",
-    demand: "Selective",
     description: "Jetpack Compose compiler internals, Kotlin Coroutines & Flow, memory leak mitigation, Android Binder IPC, and offline-first persistence.",
     competencies: ["Compose Recomposition Optimization", "Coroutines & Reactive StateFlow", "Binder IPC & AIDL", "ANR & Memory Profiling"],
     techStack: ["Kotlin", "Jetpack Compose", "Coroutines", "Room", "Hilt", "NDK"],
@@ -151,7 +145,6 @@ export const AVAILABLE_ROLES: JobRole[] = [
     title: "iOS Platform Architect",
     track: "Mobile Systems & Apple Platforms",
     difficulty: "Extreme",
-    demand: "Selective",
     description: "Swift concurrency actors, ARC memory management, SwiftUI view tree diffing, CoreData/SwiftData concurrency, and Metal/CoreAnimation.",
     competencies: ["Swift 6 Actors & Sendable", "ARC & Memory Retain Cycles", "SwiftUI PreferenceKeys & Layout", "Instruments Profiling"],
     techStack: ["Swift", "SwiftUI", "Combine", "CoreData", "Metal", "XCTest"],
@@ -161,7 +154,6 @@ export const AVAILABLE_ROLES: JobRole[] = [
     title: "AI / ML Systems Engineer",
     track: "AI & High-Performance Infrastructure",
     difficulty: "Principal",
-    demand: "Critical Urgent",
     description: "Build low-latency LLM inference pipelines, GPU cluster scheduling, vector retrieval systems, and RAG architectures.",
     competencies: ["GPU Memory Optimization", "vLLM & TensorRT-LLM", "Vector DB Indexing (HNSW)", "Fine-Tuning & Quantization"],
     techStack: ["Python", "PyTorch", "CUDA", "vLLM", "Qdrant", "Kubeflow"],
@@ -171,7 +163,6 @@ export const AVAILABLE_ROLES: JobRole[] = [
     title: "DevOps & SRE Platform Architect",
     track: "Platform Engineering & SRE",
     difficulty: "Extreme",
-    demand: "High Demand",
     description: "Kubernetes custom operators, GitOps controllers, eBPF networking, multi-cloud disaster recovery, and automated incident triage.",
     competencies: ["Kubernetes Operator Pattern", "Terraform & Pulumi IaC", "eBPF & Cilium CNI Networking", "Chaos Engineering & SRE"],
     techStack: ["Kubernetes", "Terraform", "Prometheus", "Envoy", "GCP", "AWS"],
@@ -181,7 +172,6 @@ export const AVAILABLE_ROLES: JobRole[] = [
     title: "Data Engineering Architect",
     track: "Streaming & Lakehouse Platforms",
     difficulty: "Extreme",
-    demand: "High Demand",
     description: "Real-time stream processing (Apache Flink/Spark), modern table formats (Apache Iceberg/Delta Lake), data mesh modeling, and idempotent pipelines.",
     competencies: ["Apache Flink Exactly-Once", "Apache Iceberg Lakehouse", "Kafka CDC with Debezium", "Data Contract Enforcement"],
     techStack: ["Apache Flink", "Spark", "Iceberg", "Kafka", "Airflow", "dbt"],
@@ -191,7 +181,6 @@ export const AVAILABLE_ROLES: JobRole[] = [
     title: "Principal Software Engineer",
     track: "Core Computer Science & Clean Architecture",
     difficulty: "Principal",
-    demand: "High Demand",
     description: "Algorithmic efficiency, clean code design patterns, modular domain modeling, comprehensive test pyramids, and system reliability.",
     competencies: ["Data Structures & Big-O", "SOLID & Clean Architecture", "Domain-Driven Design (DDD)", "High-Concurrency Reliability"],
     techStack: ["Go", "TypeScript", "Python", "PostgreSQL", "Redis", "Docker"],

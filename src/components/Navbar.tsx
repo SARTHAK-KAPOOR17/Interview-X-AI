@@ -1,19 +1,33 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, Brain, ChevronDown, ClipboardList, Code2, KeyRound, LogOut, Menu, PlaySquare, X } from "lucide-react";
+import { BarChart3, Calculator, ChevronDown, ClipboardList, Code2, KeyRound, LogOut, Menu, Moon, Network, Sun, Video } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import Logo from "@/components/Logo";
+import { switchTheme, useTheme } from "@/components/theme";
 
-const links = [
+export const NAV_LINKS = [
   { label: "Dashboard", href: "/dashboard", icon: BarChart3 },
-  { label: "Technical Interview", href: "/setup", icon: PlaySquare },
-  { label: "System Design", href: "/system-design", icon: Brain },
+  { label: "Interview", href: "/setup", icon: Video },
+  { label: "System design", href: "/system-design", icon: Network },
+  { label: "Coding", href: "/coding-practice", icon: Code2 },
+  { label: "Aptitude", href: "/aptitude", icon: Calculator },
   { label: "Reports", href: "/reports", icon: ClipboardList },
-  { label: "Coding Practice", href: "/coding-practice", icon: Code2 },
-  { label: "Aptitude", href: "/aptitude", icon: Brain },
 ];
+
+// The sheet brings the drag code with it, so it loads on the first tap.
+const MobileMenu = dynamic(() => import("@/components/MobileMenu"), { ssr: false });
+
+function ThemeSwitch() {
+  const dark = useTheme() === "dark";
+  return <button type="button" role="switch" aria-checked={dark} aria-label="Dark theme" title={dark ? "Use the light theme" : "Use the dark theme"} className="grid size-11 place-items-center overflow-hidden rounded-xl text-ink hover:bg-raised"
+    onClick={(event) => { const box = event.currentTarget.getBoundingClientRect(); switchTheme(dark ? "light" : "dark", { x: box.x + box.width / 2, y: box.y + box.height / 2 }); }}>
+    <Sun size={19} className={`col-start-1 row-start-1 transition-transform duration-500 ease-spring ${dark ? "" : "translate-y-8 rotate-90"}`} aria-hidden /><Moon size={19} className={`col-start-1 row-start-1 transition-transform duration-500 ease-spring ${dark ? "-translate-y-8 -rotate-90" : ""}`} aria-hidden />
+  </button>;
+}
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -21,7 +35,19 @@ export default function Navbar() {
   const { user, loading, signOut } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const profile = useRef<HTMLDivElement>(null);
   const initials = user?.full_name?.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase() || "U";
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+
+  useEffect(() => {
+    if (!profileOpen) return;
+    const close = (event: Event) => {
+      if (event instanceof KeyboardEvent ? event.key === "Escape" : !profile.current?.contains(event.target as Node)) setProfileOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", close); };
+  }, [profileOpen]);
 
   const handleSignOut = async () => {
     setProfileOpen(false);
@@ -30,52 +56,32 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-line/70 bg-page/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link href="/dashboard" className="flex shrink-0 items-center gap-2.5 text-lg font-bold tracking-tight text-slate-950" aria-label="InterviewX AI home">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-blue-600 text-sm font-extrabold text-white">IX</span>
-          <span>InterviewX <span className="text-blue-600">AI</span></span>
-        </Link>
+        <Link href="/" id="site-logo" className="flex h-11 shrink-0 items-center text-lg" aria-label="InterviewX AI home"><Logo /></Link>
 
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
-          {links.map(({ label, href, icon: Icon }) => {
-            const active = label === "Technical Interview"
-              ? pathname === "/setup" || pathname.startsWith("/setup/")
-                : label === "System Design"
-                  ? pathname.startsWith("/system-design")
-                : label === "Reports"
-                ? pathname === "/reports" || pathname.startsWith("/reports/")
-                : label === "Coding Practice"
-                  ? pathname.startsWith("/coding-practice")
-                : label === "Aptitude"
-                  ? pathname.startsWith("/aptitude")
-                : pathname === href;
-            return <Link key={href} href={href} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition ${active ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}>
-              <Icon size={16} />{label}
-            </Link>;
-          })}
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
+          {NAV_LINKS.map(({ label, href }) => <Link key={href} href={href} aria-current={isActive(href) ? "page" : undefined}
+            className="relative rounded-lg px-3 py-2.5 text-sm font-medium text-soft transition-colors after:absolute after:inset-x-3 after:-bottom-[11px] after:h-0.5 after:origin-center after:scale-x-0 after:bg-lamp after:transition-transform after:duration-300 after:ease-glide hover:text-ink aria-[current]:text-ink aria-[current]:after:scale-x-100">{label}</Link>)}
         </nav>
 
-        <div className="relative flex items-center gap-2">
-          {!loading && user ? <>
-            <button type="button" onClick={() => setProfileOpen((open) => !open)} className="flex items-center gap-2 rounded-full p-1 pr-2 text-sm text-slate-700 hover:bg-slate-100" aria-expanded={profileOpen} aria-label="Open user profile menu">
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700">{initials}</span>
-              <span className="hidden max-w-36 truncate sm:block">{user.full_name || user.email}</span><ChevronDown size={14} />
+        <div className="flex items-center gap-1.5">
+          <ThemeSwitch />
+          {!loading && user ? <div ref={profile} className="relative">
+            <button type="button" onClick={() => setProfileOpen((open) => !open)} className="flex h-11 items-center gap-2 rounded-full p-1 pr-2 text-sm text-soft hover:bg-raised hover:text-ink" aria-expanded={profileOpen} aria-haspopup="menu" aria-label="Your account">
+              <span className="grid size-9 place-items-center rounded-full bg-glow text-xs font-semibold text-ink">{initials}</span>
+              <span className="hidden max-w-36 truncate sm:block">{user.full_name || user.email}</span><ChevronDown size={14} className={`transition-transform duration-300 ease-spring ${profileOpen ? "rotate-180" : ""}`} />
             </button>
-            {profileOpen && <div className="absolute right-0 top-12 z-50 w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
-              <div className="border-b border-slate-100 px-3 py-2"><p className="truncate text-sm font-semibold text-slate-900">{user.full_name || "Your profile"}</p><p className="truncate text-xs text-slate-500">{user.email}</p></div>
-              <Link href="/set-password" onClick={() => setProfileOpen(false)} className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"><KeyRound size={15} /> Set or change password</Link>
-              <button type="button" onClick={handleSignOut} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-slate-50"><LogOut size={15} /> Sign out</button>
+            {profileOpen && <div className="absolute right-0 top-13 z-50 w-60 origin-top-right animate-menu rounded-2xl border border-edge bg-raised p-2 shadow-2xl shadow-shade">
+              <div className="px-3 py-2"><p className="truncate text-sm font-semibold text-ink">{user.full_name || "Your profile"}</p><p className="truncate text-xs text-soft">{user.email}</p></div>
+              <Link href="/set-password" onClick={() => setProfileOpen(false)} className="mt-1 flex h-11 items-center gap-2 rounded-xl px-3 text-sm text-ink hover:bg-line"><KeyRound size={15} /> Set or change password</Link>
+              <button type="button" onClick={handleSignOut} className="flex h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-sm text-ink hover:bg-line"><LogOut size={15} /> Sign out</button>
             </div>}
-          </> : !loading && <Link className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700" href="/login">Sign in</Link>}
-          <button type="button" className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 md:hidden" onClick={() => setMobileOpen((open) => !open)} aria-label={mobileOpen ? "Close navigation" : "Open navigation"}>
-            {mobileOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
+          </div> : !loading && <Link className="inline-flex h-10 items-center rounded-xl border border-edge px-4 text-sm font-semibold text-ink hover:bg-raised" href="/login">Sign in</Link>}
+          <button type="button" className="grid size-11 place-items-center rounded-xl text-ink hover:bg-raised lg:hidden" onClick={() => setMobileOpen(true)} aria-expanded={mobileOpen} aria-label="Open navigation"><Menu size={22} /></button>
         </div>
       </div>
-      {mobileOpen && <nav className="grid gap-1 border-t border-slate-100 bg-white p-3 md:hidden" aria-label="Mobile navigation">
-        {links.map(({ label, href, icon: Icon }) => <Link key={href} href={href} onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-700"><Icon size={17} />{label}</Link>)}
-      </nav>}
+      {mobileOpen && <MobileMenu links={NAV_LINKS} isActive={isActive} onClose={() => setMobileOpen(false)} />}
     </header>
   );
 }

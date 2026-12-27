@@ -4,7 +4,7 @@ import DataView from "./DataView";
 
 /** Text with `code` marks. */
 export function Rich({ text }: { text: string }) {
-  return <>{text.split("`").map((part, i) => i % 2 ? <code key={i} className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[0.88em] text-sky-800">{part}</code> : part)}</>;
+  return <>{text.split("`").map((part, i) => i % 2 ? <code key={i} className="rounded bg-raised px-1.5 py-0.5 font-mono text-[0.88em] text-beam">{part}</code> : part)}</>;
 }
 
 export const TYPE_TEXT: Record<ValueType, string> = {
@@ -27,41 +27,41 @@ function split(statement: string) {
 /** Limits written like code, for example 1 ≤ nums.length ≤ 100. */
 const isFormula = (line: string) => /[≤<=]/.test(line);
 
-const heading = "mt-8 text-base font-semibold text-slate-950";
-const label = "w-16 shrink-0 text-sm text-slate-600";
+const heading = "mt-8 text-base font-semibold text-ink";
+const label = "w-16 shrink-0 text-sm text-soft";
 
 export default function Statement({ problem }: { problem: PublicProblem }) {
   const { background, task, rules } = split(problem.statement);
   return <article className="max-w-[78ch]">
-    <h1 className="text-2xl font-bold tracking-tight text-slate-950">{problem.title}</h1>
-    <div className="mt-3 flex flex-wrap items-center gap-2 text-sm"><span className={`rounded-full bg-slate-100 px-2.5 py-0.5 font-medium ${LEVEL_TEXT[problem.level]}`}>{problem.level}</span>{problem.topics.map((topic) => <span key={topic} className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-700">{topic}</span>)}</div>
-    <p className="mt-3 text-sm text-slate-700">Aim for <span className="font-mono text-slate-900">{problem.time}</span> time and <span className="font-mono text-slate-900">{problem.space}</span> extra space.</p>
+    <h1 className="text-2xl font-bold tracking-tight text-ink">{problem.title}</h1>
+    <div className="mt-3 flex flex-wrap items-center gap-2 text-sm"><span className={`rounded-full bg-raised px-2.5 py-0.5 font-medium ${LEVEL_TEXT[problem.level]}`}>{problem.level}</span>{problem.topics.map((topic) => <span key={topic} className="rounded-full bg-raised px-2.5 py-0.5 text-soft">{topic}</span>)}</div>
+    <p className="mt-3 text-sm text-soft">Aim for <span className="font-mono text-ink">{problem.time}</span> time and <span className="font-mono text-ink">{problem.space}</span> extra space.</p>
 
-    <div className="mt-6 space-y-4 text-[16px] leading-7 text-slate-800">
+    <div className="mt-6 space-y-4 text-[16px] leading-7 text-ink">
       {background && <p><Rich text={background} /></p>}
-      <p className="font-medium text-slate-950"><Rich text={task} /></p>
+      <p className="font-medium text-ink"><Rich text={task} /></p>
       {rules && <p><Rich text={rules} /></p>}
     </div>
 
     {problem.examples.map(([args, expected], i) => <section key={i}>
       <h2 className={heading}>Example {i + 1}</h2>
-      <div className="mt-3 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-        <div className="flex gap-3"><p className={label}>Input</p><div className="min-w-0 flex-1 space-y-2">{problem.params.map((param, k) => <div key={param.name}><p className="break-words font-mono text-[13.5px] leading-6 text-slate-900"><span className="text-slate-600">{param.name} = </span>{show(args[k])}</p><DataView type={param.type} value={args[k]} /></div>)}</div></div>
-        <div className="flex gap-3 border-t border-slate-200 pt-3"><p className={label}>Output</p><div className="min-w-0 flex-1"><p className="break-words font-mono text-[13.5px] font-semibold leading-6 text-emerald-700">{show(expected)}</p>{(problem.result === "tree" || problem.result === "list" || problem.result === "int[][]") && <DataView type={problem.result} value={expected} />}</div></div>
-        {i === 0 && problem.why && <div className="flex gap-3 border-t border-slate-200 pt-3"><p className={label}>Why</p><p className="min-w-0 flex-1 text-[15px] leading-7 text-slate-800"><Rich text={problem.why} /></p></div>}
+      <div className="mt-3 space-y-3 rounded-xl border border-line bg-well p-4">
+        <div className="flex gap-3"><p className={label}>Input</p><div className="min-w-0 flex-1 space-y-2">{problem.params.map((param, k) => <div key={param.name}><p className="break-words font-mono text-[13.5px] leading-6 text-ink"><span className="text-soft">{param.name} = </span>{show(args[k])}</p><DataView type={param.type} value={args[k]} /></div>)}</div></div>
+        <div className="flex gap-3 border-t border-line pt-3"><p className={label}>Output</p><div className="min-w-0 flex-1"><p className="break-words font-mono text-[13.5px] font-semibold leading-6 text-good">{show(expected)}</p>{(problem.result === "tree" || problem.result === "list" || problem.result === "int[][]") && <DataView type={problem.result} value={expected} />}</div></div>
+        {i === 0 && problem.why && <div className="flex gap-3 border-t border-line pt-3"><p className={label}>Why</p><p className="min-w-0 flex-1 text-[15px] leading-7 text-ink"><Rich text={problem.why} /></p></div>}
       </div>
     </section>)}
 
     <h2 className={heading}>What your function gets</h2>
-    <dl className="mt-3 divide-y divide-slate-200 rounded-xl border border-slate-200">
-      {problem.params.map((param) => <div key={param.name} className="grid gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-[minmax(80px,auto)_minmax(0,1fr)]"><dt className="font-mono text-[14px] font-semibold text-sky-800">{param.name}</dt><dd className="text-sm leading-6 text-slate-800">{TYPE_TEXT[param.type]}</dd></div>)}
+    <dl className="mt-3 divide-y divide-line rounded-xl border border-line">
+      {problem.params.map((param) => <div key={param.name} className="grid gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-[minmax(80px,auto)_minmax(0,1fr)]"><dt className="font-mono text-[14px] font-semibold text-beam">{param.name}</dt><dd className="text-sm leading-6 text-ink">{TYPE_TEXT[param.type]}</dd></div>)}
     </dl>
     <h2 className={heading}>What it returns</h2>
-    <p className="mt-2 text-[15px] leading-7 text-slate-800">A {TYPE_TEXT[problem.result].replace(/^true/, "value that is true")}.{problem.any === "deep" ? " Any order is accepted, also inside the inner lists." : problem.any ? " The items can be in any order." : ""}</p>
+    <p className="mt-2 text-[15px] leading-7 text-ink">A {TYPE_TEXT[problem.result].replace(/^true/, "value that is true")}.{problem.any === "deep" ? " Any order is accepted, also inside the inner lists." : problem.any ? " The items can be in any order." : ""}</p>
     <h2 className={heading}>Constraints</h2>
-    <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px] leading-7 text-slate-800 marker:text-slate-500">{problem.constraints.map((line) => <li key={line} className={isFormula(line) ? "font-mono text-[14px]" : ""}>{line}</li>)}</ul>
+    <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px] leading-7 text-ink marker:text-faint">{problem.constraints.map((line) => <li key={line} className={isFormula(line) ? "font-mono text-[14px]" : ""}>{line}</li>)}</ul>
     <h2 className={heading}>Speed and memory</h2>
-    <dl className="mt-3 grid gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-3">{[["Target time", problem.time], ["Target extra space", problem.space], ["Limit per test", "4 seconds"]].map(([name, value]) => <div key={name} className="bg-slate-50 px-4 py-3"><dt className="text-sm text-slate-600">{name}</dt><dd className="mt-1 font-mono text-[14px] font-semibold text-slate-900">{value}</dd></div>)}</dl>
-    <p className="mt-2 text-sm leading-6 text-slate-600">An interviewer would expect the target. The tests check your answers and the time limit, so a slower solution can still pass.</p>
+    <dl className="mt-3 grid gap-px overflow-hidden rounded-xl border border-line bg-raised sm:grid-cols-3">{[["Target time", problem.time], ["Target extra space", problem.space], ["Limit per test", "4 seconds"]].map(([name, value]) => <div key={name} className="bg-well px-4 py-3"><dt className="text-sm text-soft">{name}</dt><dd className="mt-1 font-mono text-[14px] font-semibold text-ink">{value}</dd></div>)}</dl>
+    <p className="mt-2 text-sm leading-6 text-soft">An interviewer would expect the target. The tests check your answers and the time limit, so a slower solution can still pass.</p>
   </article>;
 }

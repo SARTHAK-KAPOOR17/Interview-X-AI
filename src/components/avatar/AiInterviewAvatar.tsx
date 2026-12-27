@@ -40,7 +40,7 @@ export default function AiInterviewAvatar({
   const look = {
     hairColor: "#1e293b",
     suitColor: "#0f172a",
-    accentGrad: "from-cyan-500/20 to-blue-600/30",
+    accentGrad: "from-beam/20 to-lamp/20",
     eyeColor: "#38bdf8",
     skinTone: "#f1d4be",
   };
@@ -58,9 +58,9 @@ export default function AiInterviewAvatar({
           <Badge
             variant={
               state === "speaking"
-                ? "cyan"
+                ? "beam"
                 : state === "thinking"
-                ? "violet"
+                ? "beam"
               : state === "interrupted" || state === "error"
                 ? "rose"
                 : state === "completed"
@@ -72,23 +72,23 @@ export default function AiInterviewAvatar({
             <span
               className={`w-2 h-2 rounded-full ${
                 state === "speaking"
-                  ? "bg-cyan-400 animate-pulse"
+                  ? "bg-beam animate-pulse"
                   : state === "thinking"
-                  ? "bg-violet-400 animate-spin"
+                  ? "bg-beam animate-pulse"
                   : state === "interrupted" || state === "error"
-                  ? "bg-rose-400"
+                  ? "bg-bad"
                   : state === "connecting" || state === "reconnecting"
-                  ? "bg-amber-400 animate-pulse"
+                  ? "bg-warn animate-pulse"
                   : state === "completed"
-                  ? "bg-blue-500"
-                  : "bg-emerald-400"
+                  ? "bg-beam"
+                  : "bg-good"
               }`}
             />
             <span>{state === "completed" ? "Completed" : state === "error" ? "Connection error" : state === "connecting" ? "Connecting" : state === "reconnecting" ? "Reconnecting" : state}</span>
           </Badge>
 
           {/* This vector portrait is a local illustration, not generated video. */}
-          <div className="hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-900/80 border border-slate-800 text-[10px] text-slate-300">
+          <div className="hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-full bg-panel/80 border border-line text-[10px] text-soft">
             <span>Local illustration · PCM-driven mouth</span>
           </div>
         </div>
@@ -102,16 +102,16 @@ export default function AiInterviewAvatar({
         <div
           className={`absolute inset-0 rounded-full transition-all duration-300 ${
             state === "speaking"
-              ? "ring-4 ring-cyan-500/40 shadow-2xl shadow-cyan-500/30 scale-105"
+              ? "ring-4 ring-beam/40 shadow-2xl scale-105"
               : state === "thinking"
-              ? "ring-4 ring-violet-500/40 shadow-2xl shadow-violet-500/30 animate-pulse"
+              ? "ring-4 ring-beam/40 shadow-2xl animate-pulse"
               : state === "interrupted" || state === "error"
-              ? "ring-4 ring-rose-500/40 shadow-2xl shadow-rose-500/30"
+              ? "ring-4 ring-bad/40 shadow-2xl "
               : state === "connecting" || state === "reconnecting"
-              ? "ring-4 ring-amber-400/40 shadow-xl shadow-amber-400/20 animate-pulse"
+              ? "ring-4 ring-warn/40 shadow-xl animate-pulse"
               : state === "completed"
-              ? "ring-2 ring-blue-400/70"
-              : "ring-2 ring-slate-800"
+              ? "ring-2 ring-beam/40"
+              : "ring-2 ring-line"
           }`}
         />
 
@@ -233,12 +233,12 @@ export default function AiInterviewAvatar({
               key={i}
               className={`w-1 rounded-full transition-all duration-100 ${
                 state === "speaking"
-                  ? "bg-cyan-400"
+                  ? "bg-beam"
                   : state === "listening"
-                  ? "bg-emerald-400/60"
+                  ? "bg-good"
                   : state === "thinking"
-                  ? "bg-violet-400/60"
-                  : "bg-slate-700"
+                  ? "bg-beam"
+                  : "bg-raised"
               }`}
               style={{ height: state === "speaking" ? `${2 + Math.round(speakingLevel * (h / 100) * 24)}px` : state === "listening" ? "4px" : "2px" }}
             />
@@ -248,8 +248,8 @@ export default function AiInterviewAvatar({
 
       {/* Avatar Caption Info */}
       <div className="text-center z-10 mt-2 space-y-0.5">
-        <div className="text-sm font-bold text-white tracking-wide">{name}</div>
-        <div className="text-[11px] font-mono text-cyan-400">{role}</div>
+        <div className="text-sm font-bold text-ink tracking-wide">{name}</div>
+        <div className="text-[11px] font-mono text-beam">{role}</div>
       </div>
     </div>
   );

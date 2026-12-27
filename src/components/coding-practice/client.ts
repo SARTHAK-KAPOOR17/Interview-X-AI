@@ -12,8 +12,8 @@ export async function api<T>(path: string, options: { method?: string; body?: un
 }
 export const messageOf = (cause: unknown) => cause instanceof Error ? cause.message : "Something went wrong. Retry in a moment.";
 
-export const LEVEL_TEXT: Record<Level, string> = { Easy: "text-emerald-700", Medium: "text-amber-700", Hard: "text-rose-700" };
-export const LEVEL_HEX: Record<Level, string> = { Easy: "#10b981", Medium: "#f59e0b", Hard: "#f43f5e" };
+export const LEVEL_TEXT: Record<Level, string> = { Easy: "text-good", Medium: "text-warn", Hard: "text-bad" };
+export const LEVEL_HEX: Record<Level, string> = { Easy: "var(--color-good)", Medium: "var(--color-warn)", Hard: "var(--color-bad)" };
 export const STATUS_LABEL: Record<string, string> = { accepted: "Accepted", wrong_answer: "Wrong answer", compile_error: "Does not compile", runtime_error: "Runtime error", time_limit: "Too slow", memory_limit: "Too much memory", provider_error: "Not checked" };
 export const clock = (seconds: number) => { const s = Math.max(0, Math.floor(seconds)); const rest = `${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; return s >= 3600 ? `${Math.floor(s / 3600)}:${rest}` : rest; };
 

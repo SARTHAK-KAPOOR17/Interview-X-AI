@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useInterview, AVAILABLE_ROLES, JobRole } from "@/context/InterviewContext";
 import SetupStepper from "@/components/SetupStepper";
+import { choice } from "@/components/ui/choice";
 import {
   Award,
   Search,
@@ -60,9 +61,8 @@ export default function JobRoleSelectionPage() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
         {/* Header */}
         <div className="text-center space-y-3">
-          <Badge variant="cyanOnLight">STEP 2 OF 6: TARGET POSITION</Badge>
-          <h1 className="text-3xl font-extrabold text-slate-900">Select Your Target Role</h1>
-          <p className="text-sm text-slate-600 max-w-2xl mx-auto">
+          <h1 className="text-3xl font-extrabold text-ink">Select Your Target Role</h1>
+          <p className="text-sm text-soft max-w-2xl mx-auto">
             Choose the job you are preparing for. The interviewer asks about the skills it needs.
           </p>
         </div>
@@ -70,13 +70,13 @@ export default function JobRoleSelectionPage() {
         {/* Search & Filters */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="relative w-full sm:w-80">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
             <input
               type="text"
               placeholder="Search role, skills, keywords..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-900 border border-slate-700/80 text-sm text-white focus:outline-none focus:border-cyan-400 transition-colors"
+              className="w-full pl-9 pr-4 py-2 rounded-xl bg-panel border border-line text-sm text-ink focus:outline-none focus:border-beam transition-colors"
             />
           </div>
 
@@ -87,8 +87,8 @@ export default function JobRoleSelectionPage() {
                 onClick={() => setSelectedTrack(track)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                   selectedTrack === track
-                    ? "bg-cyan-700 text-white border border-cyan-700"
-                    : "bg-slate-900 text-slate-400 border border-slate-800 hover:text-white"
+                    ? "bg-lamp text-night border border-beam"
+                    : "bg-panel text-faint border border-line hover:text-ink"
                 }`}
               >
                 {track}
@@ -104,24 +104,23 @@ export default function JobRoleSelectionPage() {
             return (
               <div
                 key={role.id}
-                onClick={() => setSelectedRole(role)}
+                {...choice(isSelected, () => setSelectedRole(role))}
                 className={`cursor-pointer rounded-2xl p-6 transition-all duration-300 relative border ${
                   isSelected
-                    ? "bg-[#0b142e] border-cyan-400 shadow-xl shadow-cyan-500/20 ring-1 ring-cyan-400/50"
-                    : "bg-[#080d1e] border-slate-800 hover:border-slate-700 hover:bg-[#091024]"
+                    ? "bg-panel border-beam shadow-xl ring-1 ring-beam/40"
+                    : "bg-panel border-line hover:border-line hover:bg-panel"
                 }`}
               >
                 {/* Active Checkmark Pill */}
                 <div className="flex items-start justify-between gap-4 mb-3">
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <Badge variant={role.difficulty === "Principal" ? "violet" : "cyan"}>
+                      <Badge variant={role.difficulty === "Principal" ? "beam" : "beam"}>
                         {role.difficulty} Tier
                       </Badge>
                       <Badge variant="default">{role.track}</Badge>
-                      <span className="text-[11px] text-emerald-400 font-mono">{role.demand}</span>
                     </div>
-                    <h3 className="text-lg font-bold text-white group-hover:text-cyan-300 transition-colors">
+                    <h3 className="text-lg font-bold text-ink group-hover:text-beam transition-colors">
                       {role.title}
                     </h3>
                   </div>
@@ -129,25 +128,25 @@ export default function JobRoleSelectionPage() {
                   <div
                     className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                       isSelected
-                        ? "bg-cyan-500 text-slate-950 font-bold"
-                        : "border border-slate-700 text-transparent"
+                        ? "bg-lamp text-night font-bold"
+                        : "border border-line text-transparent"
                     }`}
                   >
                     <CheckCircle2 className="w-4 h-4" />
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-300 leading-relaxed mb-4">{role.description}</p>
+                <p className="text-xs text-soft leading-relaxed mb-4">{role.description}</p>
 
                 {/* Key Focus Competencies */}
                 <div className="space-y-1.5 mb-4">
-                  <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
-                    Core Evaluation Vectors
+                  <span className="text-[11px] font-semibold text-faint block">
+                    What it tests
                   </span>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-300">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-soft">
                     {role.competencies.map((comp) => (
                       <div key={comp} className="flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-beam shrink-0" />
                         <span className="truncate">{comp}</span>
                       </div>
                     ))}
@@ -155,11 +154,11 @@ export default function JobRoleSelectionPage() {
                 </div>
 
                 {/* Tech Stack */}
-                <div className="pt-3 border-t border-slate-800/80 flex flex-wrap gap-1.5">
+                <div className="pt-3 border-t border-line flex flex-wrap gap-1.5">
                   {role.techStack.map((tech) => (
                     <span
                       key={tech}
-                      className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700/60 text-[11px] font-mono text-cyan-300"
+                      className="px-2 py-0.5 rounded bg-panel border border-line text-[11px] font-mono text-beam"
                     >
                       {tech}
                     </span>
@@ -171,14 +170,14 @@ export default function JobRoleSelectionPage() {
         </div>
 
         {/* Selected Role Summary Bar */}
-        <div className="p-4 rounded-xl bg-slate-900/90 border border-cyan-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="p-4 rounded-xl bg-panel/90 border border-beam/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+            <div className="w-10 h-10 rounded-xl bg-glow border border-beam/40 flex items-center justify-center text-beam">
               <Award className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-xs text-slate-400">Selected Target Archetype</div>
-              <div className="text-sm font-bold text-white">{selectedRole.title}</div>
+              <div className="text-xs text-faint">Selected Target Archetype</div>
+              <div className="text-sm font-bold text-ink">{selectedRole.title}</div>
             </div>
           </div>
 

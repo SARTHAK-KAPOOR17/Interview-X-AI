@@ -14,11 +14,6 @@
       "count": 1
     }
   },
-  "src/app/resume-analysis/page.tsx": {
-    "react/jsx-no-comment-textnodes": {
-      "count": 1
-    }
-  },
   "src/lib/crisis/crisis-evaluator.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1

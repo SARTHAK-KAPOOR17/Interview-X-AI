@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/Skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -9,7 +10,7 @@ export const metadata: Metadata = { title: "Aptitude practice | InterviewX AI" }
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
 export default function Page({ searchParams }: { searchParams: Search }) {
-  return <Suspense fallback={<div className="min-h-[70vh]" />}><Content searchParams={searchParams} /></Suspense>;
+  return <Suspense fallback={<PageSkeleton label="Loading questions" />}><Content searchParams={searchParams} /></Suspense>;
 }
 
 async function Content({ searchParams }: { searchParams: Search }) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/Skeleton";
 import React, { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,6 +16,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { useRefusal } from "@/components/ui/useRefusal";
 import { Card, CardContent } from "@/components/ui/Card";
 
 const subscribeToLocation = (callback: () => void) => {
@@ -77,61 +79,57 @@ export default function LoginPage() {
     }
   };
 
+  const card = useRefusal(visibleError);
   return (
     <div className="min-h-[85vh] flex items-center justify-center px-4 py-12">
       <div className="max-w-md w-full space-y-6">
         {/* Header */}
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 to-violet-600 p-[1px] shadow-xl shadow-cyan-500/20 mb-2">
-            <div className="w-full h-full bg-[#070b1a] rounded-2xl flex items-center justify-center">
-              <Brain className="w-6 h-6 text-cyan-400" />
-            </div>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Sign in to InterviewX AI</h1>
-          <p className="text-xs text-slate-600">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-ink">Sign in to InterviewX AI</h1>
+          <p className="text-xs text-soft">
             Sign in securely to continue your interview practice
           </p>
         </div>
 
         {/* Card */}
-        <Card className="border-cyan-500/30 bg-[#090e24]/90 backdrop-blur-xl shadow-2xl">
+        <div ref={card}><Card className="shadow-2xl shadow-shade">
           <CardContent className="pt-6">
-            <div className="mb-5 grid grid-cols-2 rounded-xl bg-slate-900 p-1" aria-label="Account access">
-              <Link href="/login" aria-current="page" className="rounded-lg bg-cyan-500 px-3 py-2 text-center text-sm font-semibold text-slate-950">Sign in</Link>
-              <Link href="/register" className="rounded-lg px-3 py-2 text-center text-sm font-medium text-slate-300 hover:bg-slate-800">Create account</Link>
+            <div className="mb-5 grid grid-cols-2 rounded-xl bg-panel p-1" aria-label="Account access">
+              <Link href="/login" aria-current="page" className="rounded-lg bg-lamp px-3 py-2 text-center text-sm font-semibold text-night">Sign in</Link>
+              <Link href="/register" className="rounded-lg px-3 py-2 text-center text-sm font-medium text-soft hover:bg-raised">Create account</Link>
             </div>
             <form onSubmit={handleSubmit} className="space-y-4">
               {visibleError && (
-                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+                <div className="p-3 rounded-xl bg-bad/12 border border-bad/40 text-bad text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-bad" />
                   <span>{visibleError}</span>
                 </div>
               )}
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-300 flex items-center justify-between">
+                <label className="text-xs font-medium text-soft flex items-center justify-between">
                   <span>Email address</span>
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="candidate@company.io"
-                    className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700/80 text-sm text-white focus:outline-none focus:border-cyan-400 transition-colors"
+                    className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-panel border border-line text-sm text-ink focus:outline-none focus:border-beam transition-colors"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-300 flex items-center justify-between">
+                <label className="text-xs font-medium text-soft flex items-center justify-between">
                   <span>Password</span>
-                  <Link href="/set-password" className="font-normal text-cyan-400 hover:underline">Forgot or never set a password?</Link>
+                  <Link href="/set-password" className="font-normal text-beam hover:underline">Forgot or never set a password?</Link>
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
                   <input
                     type={showPassword ? "text" : "password"}
                     required
@@ -139,17 +137,17 @@ export default function LoginPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
                     autoComplete="current-password"
-                    className="w-full pl-9 pr-11 py-2.5 rounded-xl bg-slate-900 border border-slate-700/80 text-sm text-white focus:outline-none focus:border-cyan-400 transition-colors"
+                    className="w-full pl-9 pr-11 py-2.5 rounded-xl bg-panel border border-line text-sm text-ink focus:outline-none focus:border-beam transition-colors"
                   />
-                  <button type="button" onClick={() => setShowPassword((shown) => !shown)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-300">
+                  <button type="button" onClick={() => setShowPassword((shown) => !shown)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} className="absolute right-3 top-1/2 -translate-y-1/2 text-faint hover:text-beam">
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
               </div>
 
               <div className="relative py-1">
-                <div className="absolute inset-0 flex items-center" aria-hidden="true"><div className="w-full border-t border-slate-700" /></div>
-                <div className="relative flex justify-center"><span className="bg-[#090e24] px-3 text-[10px] text-slate-500">or sign in with</span></div>
+                <div className="absolute inset-0 flex items-center" aria-hidden="true"><div className="w-full border-t border-line" /></div>
+                <div className="relative flex justify-center"><span className="bg-panel px-3 text-[10px] text-faint">or sign in with</span></div>
               </div>
 
               <Button
@@ -158,10 +156,10 @@ export default function LoginPage() {
                 size="md"
                 disabled={loading || googleLoading}
                 onClick={() => void handleGoogleSignIn()}
-                className="w-full h-11 border-slate-700 bg-slate-900/80 text-sm font-semibold text-white hover:bg-slate-800"
+                className="w-full h-11 border-line bg-panel/80 text-sm font-semibold text-ink hover:bg-raised"
               >
                 {googleLoading ? (
-                  <span className="flex items-center gap-2"><span className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />Connecting to Google...</span>
+                  <span className="flex items-center gap-2"><Busy />Connecting to Google...</span>
                 ) : (
                   <span className="flex items-center gap-2">
                     <svg aria-hidden="true" viewBox="0 0 48 48" className="h-4 w-4">
@@ -174,23 +172,23 @@ export default function LoginPage() {
                   </span>
                 )}
               </Button>
-              {!isConfigured && <p className="text-center text-[11px] text-amber-300">Configure the Supabase project URL and public publishable key to enable email and Google authentication.</p>}
+              {!isConfigured && <p className="text-center text-[11px] text-warn">Configure the Supabase project URL and public publishable key to enable email and Google authentication.</p>}
 
               <Button
                 type="submit"
                 variant="gradient"
                 size="md"
                 disabled={loading || googleLoading}
-                className="w-full h-11 text-sm font-semibold mt-2 shadow-lg shadow-cyan-500/25"
+                className="w-full h-11 text-sm font-semibold mt-2 shadow-lg "
               >
                 {loading ? (
                   <span className="flex items-center gap-2">
-                    <span className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
-                    Authenticating Session...
+                    <Busy />
+                    Signing in...
                   </span>
                 ) : (
                   <span className="flex items-center gap-2">
-                    Enter Candidate Portal
+                    Sign in
                     <ArrowRight className="w-4 h-4" />
                   </span>
                 )}
@@ -198,13 +196,13 @@ export default function LoginPage() {
 
             </form>
           </CardContent>
-        </Card>
+        </Card></div>
 
         {/* Register Footer Link */}
-        <div className="text-center text-xs text-slate-600">
+        <div className="text-center text-xs text-soft">
           New to InterviewX AI?{" "}
-          <Link href="/register" className="text-cyan-400 hover:underline font-semibold">
-            Create Profile &rarr;
+          <Link href="/register" className="text-beam hover:underline font-semibold">
+            Create an account
           </Link>
         </div>
       </div>

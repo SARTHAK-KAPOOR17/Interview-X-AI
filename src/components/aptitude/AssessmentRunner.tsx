@@ -1,7 +1,8 @@
 "use client";
 
+import { Busy } from "@/components/ui/Skeleton";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, CloudOff, Flag, Loader2, Timer } from "lucide-react";
+import { ChevronLeft, ChevronRight, CloudOff, Flag, Timer } from "lucide-react";
 import { topicById } from "@/lib/aptitude/topics";
 import { api, ApiError, clock, messageOf, type Assessment } from "./client";
 import QuestionCard from "./QuestionCard";
@@ -113,38 +114,38 @@ export default function AssessmentRunner({ test, onFinished }: { test: Assessmen
   const isMarked = sheet.marked.includes(question.id);
   const urgent = left <= Math.min(300, test.minutes * 6);
   return <div className="pb-10">
-    <div className="sticky top-16 z-20 border-b border-slate-200 bg-white">
+    <div className="sticky top-16 z-20 border-b border-line bg-panel">
       <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 sm:px-6 lg:px-8">
-        <p className={`inline-flex items-center gap-2 text-2xl font-bold tabular-nums ${urgent ? "text-rose-700" : "text-slate-950"}`} role="timer"><Timer size={21} />{clock(left)}</p>
-        <p className="hidden text-sm text-slate-600 sm:block">{answered} of {questions.length} answered</p>
-        <p className="ml-auto text-sm text-slate-600" aria-live="polite">{saveState === "saving" ? "Saving" : saveState === "offline" ? <span className="inline-flex items-center gap-1.5 text-amber-800"><CloudOff size={15} />Not saved yet, retrying</span> : "Saved"}</p>
-        <button type="button" onClick={() => dialog.current?.showModal()} className="rounded-lg bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">Finish test</button>
+        <p className={`inline-flex items-center gap-2 text-2xl font-bold tabular-nums ${urgent ? "text-bad" : "text-ink"}`} role="timer"><Timer size={21} />{clock(left)}</p>
+        <p className="hidden text-sm text-soft sm:block">{answered} of {questions.length} answered</p>
+        <p className="ml-auto text-sm text-soft" aria-live="polite">{saveState === "saving" ? "Saving" : saveState === "offline" ? <span className="inline-flex items-center gap-1.5 text-warn"><CloudOff size={15} />Not saved yet, retrying</span> : "Saved"}</p>
+        <button type="button" onClick={() => dialog.current?.showModal()} className="rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-page hover:bg-soft">Finish test</button>
       </div>
-      <div className="h-1 bg-slate-100"><div className={`h-full origin-left transition-transform duration-500 ease-linear ${urgent ? "bg-rose-600" : "bg-blue-600"}`} style={{ transform: `scaleX(${left / (test.minutes * 60)})` }} /></div>
+      <div className="h-1 bg-raised"><div className={`h-full origin-left transition-transform duration-500 ease-linear ${urgent ? "bg-bad" : "bg-beam"}`} style={{ transform: `scaleX(${left / (test.minutes * 60)})` }} /></div>
     </div>
-    {error && <p role="alert" className="mx-auto mt-4 flex max-w-7xl flex-wrap items-center gap-3 px-4 text-sm text-rose-800 sm:px-6 lg:px-8">{error}<button type="button" onClick={() => void submit()} className="font-semibold underline">Submit again</button></p>}
+    {error && <p role="alert" className="mx-auto mt-4 flex max-w-7xl flex-wrap items-center gap-3 px-4 text-sm text-bad sm:px-6 lg:px-8">{error}<button type="button" onClick={() => void submit()} className="font-semibold underline">Submit again</button></p>}
     <div className="mx-auto mt-6 grid max-w-7xl gap-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:px-8">
-      <section aria-label={`Question ${index + 1}`} className="min-w-0 rounded-2xl border border-slate-200 bg-white">
-        <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-3 text-sm sm:px-7"><b className="tabular-nums text-slate-950">Question {index + 1} of {questions.length}</b><span className="text-slate-600">{topic?.name}</span>
-          <button type="button" aria-pressed={isMarked} onClick={mark} className={`ml-auto inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-colors ${isMarked ? "bg-amber-100 text-amber-900" : "text-slate-600 hover:bg-slate-100"}`}><Flag size={15} fill={isMarked ? "currentColor" : "none"} />{isMarked ? "Marked" : "Mark to review"}</button></div>
+      <section aria-label={`Question ${index + 1}`} className="min-w-0 rounded-2xl border border-line bg-panel">
+        <div className="flex items-center gap-3 border-b border-line px-5 py-3 text-sm sm:px-7"><b className="tabular-nums text-ink">Question {index + 1} of {questions.length}</b><span className="text-soft">{topic?.name}</span>
+          <button type="button" aria-pressed={isMarked} onClick={mark} className={`ml-auto inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-colors ${isMarked ? "bg-warn/12 text-warn" : "text-soft hover:bg-raised"}`}><Flag size={15} fill={isMarked ? "currentColor" : "none"} />{isMarked ? "Marked" : "Mark to review"}</button></div>
         <div key={question.id} className="p-5 sm:p-7"><QuestionCard question={question} selected={sheet.answers[question.id] ?? null} disabled={submitting || left === 0} onSelect={choose} /></div>
-        <footer className="flex justify-between border-t border-slate-100 px-5 py-4 sm:px-7"><button type="button" onClick={() => move(-1)} disabled={!index} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40"><ChevronLeft size={18} />Previous</button>
-          {index < questions.length - 1 ? <button type="button" onClick={() => move(1)} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white hover:bg-blue-700">Next<ChevronRight size={18} /></button> : <button type="button" onClick={() => dialog.current?.showModal()} className="rounded-lg bg-slate-950 px-5 py-2.5 font-semibold text-white">Finish test</button>}</footer>
+        <footer className="flex justify-between border-t border-line px-5 py-4 sm:px-7"><button type="button" onClick={() => move(-1)} disabled={!index} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 font-semibold text-soft hover:bg-soft disabled:opacity-40"><ChevronLeft size={18} />Previous</button>
+          {index < questions.length - 1 ? <button type="button" onClick={() => move(1)} className="inline-flex items-center gap-1.5 rounded-lg bg-lamp px-5 py-2.5 font-semibold text-page hover:bg-lamp-bright">Next<ChevronRight size={18} /></button> : <button type="button" onClick={() => dialog.current?.showModal()} className="rounded-lg bg-ink px-5 py-2.5 font-semibold text-page">Finish test</button>}</footer>
       </section>
-      <aside aria-label="Answer sheet" className="self-start rounded-2xl border border-slate-200 bg-white p-4 lg:sticky lg:top-40 lg:max-h-[calc(100dvh-11rem)] lg:overflow-y-auto">
-        <h2 className="font-semibold text-slate-950">Answer sheet</h2>
+      <aside aria-label="Answer sheet" className="self-start rounded-2xl border border-line bg-panel p-4 lg:sticky lg:top-40 lg:max-h-[calc(100dvh-11rem)] lg:overflow-y-auto">
+        <h2 className="font-semibold text-ink">Answer sheet</h2>
         <div className="mt-3 grid grid-cols-7 gap-2 sm:grid-cols-10 lg:grid-cols-6">{questions.map((item, position) => {
           const done = item.id in sheet.answers;
           const flagged = sheet.marked.includes(item.id);
-          return [topicStarts[position] && <p key={`t${position}`} className="col-span-full mt-1 truncate text-xs text-slate-600">{topicById(item.topicId)?.name}</p>,
-            <button key={item.id} type="button" onClick={() => setIndex(position)} aria-current={position === index || undefined} aria-label={`Question ${position + 1}${done ? ", answered" : ""}${flagged ? ", marked" : ""}`} className={`relative grid aspect-square place-items-center rounded-full border-[1.5px] text-xs font-semibold tabular-nums ${done ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300 text-slate-600 hover:border-slate-600"} ${position === index ? "ring-2 ring-slate-950 ring-offset-2" : ""}`}>{position + 1}{flagged && <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-white bg-amber-500" />}</button>];
+          return [topicStarts[position] && <p key={`t${position}`} className="col-span-full mt-1 truncate text-xs text-soft">{topicById(item.topicId)?.name}</p>,
+            <button key={item.id} type="button" onClick={() => setIndex(position)} aria-current={position === index || undefined} aria-label={`Question ${position + 1}${done ? ", answered" : ""}${flagged ? ", marked" : ""}`} className={`relative grid aspect-square place-items-center rounded-full border-[1.5px] text-xs font-semibold tabular-nums ${done ? "border-beam bg-lamp text-night" : "border-edge text-soft hover:border-edge"} ${position === index ? "ring-2 ring-line ring-offset-2" : ""}`}>{position + 1}{flagged && <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-line bg-warn" />}</button>];
         })}</div>
       </aside>
     </div>
-    <dialog ref={dialog} aria-labelledby="finish-title" className="m-auto w-[min(92vw,26rem)] rounded-3xl p-7 text-slate-900 shadow-2xl backdrop:bg-slate-950/50">
+    <dialog ref={dialog} aria-labelledby="finish-title" className="m-auto w-[min(92vw,26rem)] rounded-3xl p-7 text-ink shadow-2xl backdrop:bg-raised">
       <h2 id="finish-title" className="text-xl font-bold">Finish this test?</h2>
-      <p className="mt-2 leading-7 text-slate-700">{answered === questions.length ? "You answered every question." : `${questions.length - answered} of ${questions.length} questions have no answer.`} {sheet.marked.length > 0 && `${sheet.marked.length} marked to review.`} You have {clock(left)} left.</p>
-      <div className="mt-6 flex justify-end gap-2"><button type="button" onClick={() => dialog.current?.close()} className="rounded-lg px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-100">Keep going</button><button type="button" onClick={() => void submit()} disabled={submitting} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 font-semibold text-white hover:bg-blue-700 disabled:opacity-60">{submitting && <Loader2 size={16} className="animate-spin" />}Finish test</button></div>
+      <p className="mt-2 leading-7 text-soft">{answered === questions.length ? "You answered every question." : `${questions.length - answered} of ${questions.length} questions have no answer.`} {sheet.marked.length > 0 && `${sheet.marked.length} marked to review.`} You have {clock(left)} left.</p>
+      <div className="mt-6 flex justify-end gap-2"><button type="button" onClick={() => dialog.current?.close()} className="rounded-lg px-4 py-2.5 font-semibold text-soft hover:bg-raised">Keep going</button><button type="button" onClick={() => void submit()} disabled={submitting} className="inline-flex items-center gap-2 rounded-lg bg-lamp px-4 py-2.5 font-semibold text-night hover:bg-lamp-bright disabled:opacity-60">{submitting && <Busy />}Finish test</button></div>
     </dialog>
   </div>;
 }

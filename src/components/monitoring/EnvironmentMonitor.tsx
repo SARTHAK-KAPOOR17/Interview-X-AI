@@ -1,7 +1,8 @@
 "use client";
 
+import { Busy } from "@/components/ui/Skeleton";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CameraOff, LoaderCircle, ShieldCheck } from "lucide-react";
+import { CameraOff, ShieldCheck } from "lucide-react";
 
 type MonitoringEventType = "face_no_face" | "face_multiple" | "head_movement" | "head_turned_away" | "camera_disconnected" | "camera_unavailable";
 type MonitoringEvent = { event_id: string; event_type: MonitoringEventType; elapsed_seconds: number; confidence: number | null; candidate_note: string | null; created_at: string };
@@ -196,12 +197,12 @@ export default function EnvironmentMonitor({ sessionId, sessionToken, interviewA
     ["Alone in the frame", faces === null ? "Checking" : faces > 1 ? `${faces} people` : "Yes", faces === null || faces <= 1, count("face_multiple")],
     ["Facing the camera", faces ? (facing ? "Yes" : "No") : "Checking", !faces || facing, count("head_turned_away")],
   ];
-  return <section className="rounded-xl border border-white/10 bg-white/5 p-4 text-slate-200" aria-label="Camera monitoring">
-    <div className="flex items-center gap-2"><ShieldCheck size={17} className={active ? "text-emerald-400" : "text-slate-400"} /><h2 className="text-sm font-semibold text-white">Monitoring</h2><p className="ml-auto flex items-center gap-1.5 text-xs text-slate-300">{display === "loading" ? <LoaderCircle className="animate-spin" size={14} /> : display === "camera-off" ? <CameraOff size={14} className="text-amber-300" /> : <span className={`size-2 rounded-full ${active ? "bg-emerald-400" : display === "error" ? "bg-rose-400" : "bg-slate-500"}`} />}{status}</p></div>
-    {active && <dl className="mt-3 space-y-1.5 text-sm">{rows.map(([label, now, good, noted]) => <div key={label} className="flex items-center gap-2"><dt className="text-slate-300">{label}</dt>{noted > 0 && <span className="text-xs text-slate-400">noted {noted} {noted === 1 ? "time" : "times"}</span>}<dd className={`ml-auto font-medium ${good ? "text-slate-100" : "text-amber-300"}`}>{now}</dd></div>)}
-      <div className="flex items-center"><dt className="text-slate-300">Left the tab</dt><dd className={`ml-auto font-medium ${tabLeaves ? "text-amber-300" : "text-slate-100"}`}>{tabLeaves ? `${tabLeaves} ${tabLeaves === 1 ? "time" : "times"}` : "No"}</dd></div></dl>}
-    {error && <p role="alert" className="mt-3 text-xs leading-5 text-amber-200">{error}{state === "error" && <button type="button" onClick={() => { setError(""); setAttempt((value) => value + 1); }} className="ml-2 font-semibold underline underline-offset-2">Retry</button>}</p>}
-    {active && !historySaved && <p className="mt-3 text-xs leading-5 text-slate-400">These checks are not saved to your report, because their database table does not exist yet.</p>}
+  return <section className="rounded-xl border border-line bg-raised p-4 text-ink" aria-label="Camera monitoring">
+    <div className="flex items-center gap-2"><ShieldCheck size={17} className={active ? "text-good" : "text-faint"} /><h2 className="text-sm font-semibold text-ink">Monitoring</h2><p className="ml-auto flex items-center gap-1.5 text-xs text-soft">{display === "loading" ? <Busy /> : display === "camera-off" ? <CameraOff size={14} className="text-warn" /> : <span className={`size-2 rounded-full ${active ? "bg-good" : display === "error" ? "bg-bad" : "bg-edge"}`} />}{status}</p></div>
+    {active && <dl className="mt-3 space-y-1.5 text-sm">{rows.map(([label, now, good, noted]) => <div key={label} className="flex items-center gap-2"><dt className="text-soft">{label}</dt>{noted > 0 && <span className="text-xs text-faint">noted {noted} {noted === 1 ? "time" : "times"}</span>}<dd className={`ml-auto font-medium ${good ? "text-ink" : "text-warn"}`}>{now}</dd></div>)}
+      <div className="flex items-center"><dt className="text-soft">Left the tab</dt><dd className={`ml-auto font-medium ${tabLeaves ? "text-warn" : "text-ink"}`}>{tabLeaves ? `${tabLeaves} ${tabLeaves === 1 ? "time" : "times"}` : "No"}</dd></div></dl>}
+    {error && <p role="alert" className="mt-3 text-xs leading-5 text-warn">{error}{state === "error" && <button type="button" onClick={() => { setError(""); setAttempt((value) => value + 1); }} className="ml-2 font-semibold underline underline-offset-2">Retry</button>}</p>}
+    {active && !historySaved && <p className="mt-3 text-xs leading-5 text-faint">These checks are not saved to your report, because their database table does not exist yet.</p>}
     <video ref={videoRef} muted playsInline className="hidden" aria-hidden="true" />
   </section>;
 }

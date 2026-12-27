@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/Skeleton";
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -91,7 +92,9 @@ export default function CrisisSimulationPage() {
 
   // Auto-scroll terminal
   useEffect(() => {
-    terminalEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    // Only the terminal scrolls. scrollIntoView would move the whole page.
+    const box = terminalEndRef.current?.parentElement;
+    box?.scrollTo({ top: box.scrollHeight, behavior: "smooth" });
   }, [terminalLogs]);
 
   // SLA Countdown timer
@@ -256,46 +259,46 @@ export default function CrisisSimulationPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#030611] text-slate-100 pb-20">
+    <div className="min-h-screen bg-panel text-ink pb-20">
       {/* ------------------------------------------------------------- */}
       {/* TOP HIGH-ALERT INCIDENT BANNER */}
       {/* ------------------------------------------------------------- */}
-      <div className="border-b border-rose-500/30 bg-rose-950/20 px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="border-b border-bad/40 bg-bad/12 px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400 shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-bad/12 border border-bad/40 flex items-center justify-center text-bad shrink-0">
             <AlertTriangle className="w-6 h-6 animate-pulse" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-extrabold text-rose-400 text-xs tracking-wider uppercase">
+              <span className="font-extrabold text-bad text-xs">
                 {scenario.severity} CONTROLLED INCIDENT SIMULATOR
               </span>
               <Badge variant={isResolved ? "emerald" : "rose"}>
-                {isResolved ? "INCIDENT RESOLVED" : "SLA BREACH IMMINENT"}
+                {isResolved ? "INCIDENT RESOLVED" : "Time is running out"}
               </Badge>
-              <Badge variant="cyan" className="font-mono text-[10px]">
+              <Badge variant="beam" className="font-mono text-[10px]">
                 {scenario.category}
               </Badge>
             </div>
-            <h1 className="text-lg font-bold text-white mt-0.5">{scenario.title}</h1>
+            <h1 className="text-lg font-bold text-ink mt-0.5">{scenario.title}</h1>
           </div>
         </div>
 
         {/* SLA Target Window Countdown Clock */}
-        <div className="flex items-center gap-4 bg-slate-950 border border-rose-500/40 rounded-2xl px-5 py-2.5 shadow-lg shadow-rose-950/40">
-          <Clock className={`w-5 h-5 ${timeLeft < 30 && !isResolved ? "text-rose-500 animate-spin" : "text-rose-400"}`} />
+        <div className="flex items-center gap-4 bg-well border border-bad/40 rounded-2xl px-5 py-2.5 shadow-lg ">
+          <Clock className={`w-5 h-5 ${timeLeft < 30 && !isResolved ? "text-bad animate-pulse" : "text-bad"}`} />
           <div>
-            <div className="text-[10px] font-mono text-slate-400 uppercase">SLA TARGET WINDOW</div>
+            <div className="text-[10px] font-mono text-faint">Time left</div>
             <div
               className={`text-2xl font-mono font-extrabold ${
                 isResolved
-                  ? "text-emerald-400"
+                  ? "text-good"
                   : timeLeft < 30
-                  ? "text-rose-500 animate-pulse"
-                  : "text-rose-400"
+                  ? "text-bad animate-pulse"
+                  : "text-bad"
               }`}
             >
-              00:{timeLeft.toString().padStart(2, "0")}
+              {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, "0")}
             </div>
           </div>
         </div>
@@ -307,11 +310,11 @@ export default function CrisisSimulationPage() {
         {/* ------------------------------------------------------------- */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-mono text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-cyan-400" />
+            <span className="text-xs font-mono text-faint flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-beam" />
               Select Controlled Production Crisis Drill:
             </span>
-            <span className="text-[11px] font-mono text-cyan-400">9 Scenarios Available</span>
+            <span className="text-[11px] font-mono text-beam">9 Scenarios Available</span>
           </div>
 
           <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin">
@@ -323,11 +326,11 @@ export default function CrisisSimulationPage() {
                   onClick={() => handleSelectScenario(sc.id)}
                   className={`px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-all flex items-center gap-2 cursor-pointer ${
                     isSelected
-                      ? "bg-rose-600/20 text-rose-300 border border-rose-500/60 shadow-lg shadow-rose-950/40"
-                      : "bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800"
+                      ? "bg-bad/12 text-bad border border-bad/40 shadow-lg "
+                      : "bg-panel/80 text-faint hover:text-ink border border-line"
                   }`}
                 >
-                  <Flame className={`w-3.5 h-3.5 ${isSelected ? "text-rose-400" : "text-slate-400"}`} />
+                  <Flame className={`w-3.5 h-3.5 ${isSelected ? "text-bad" : "text-faint"}`} />
                   <span>{sc.shortName}</span>
                 </button>
               );
@@ -336,16 +339,16 @@ export default function CrisisSimulationPage() {
         </div>
 
         {/* Dynamic AI Interviewer Event Stream Banner */}
-        <div className="p-3.5 rounded-xl bg-[#070c22] border border-cyan-500/30 flex items-start gap-3 shadow-lg">
-          <div className="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-400/30 flex items-center justify-center text-cyan-300 shrink-0 mt-0.5">
-            <Sparkles className="w-4 h-4 text-cyan-400 animate-pulse" />
+        <div className="p-3.5 rounded-xl bg-panel border border-beam/40 flex items-start gap-3 shadow-lg">
+          <div className="w-8 h-8 rounded-lg bg-glow border border-beam/40 flex items-center justify-center text-beam shrink-0 mt-0.5">
+            <Sparkles className="w-4 h-4 text-beam animate-pulse" />
           </div>
           <div className="space-y-1 flex-1">
             <div className="flex items-center justify-between text-[11px] font-mono">
-              <span className="text-cyan-400 font-bold uppercase">Dynamic AI Interviewer Inject</span>
-              <span className="text-slate-400">Reactive Decision Branching</span>
+              <span className="text-beam font-bold">Dynamic AI Interviewer Inject</span>
+              <span className="text-faint">Reactive Decision Branching</span>
             </div>
-            <p className="text-xs text-slate-200 leading-relaxed font-mono">
+            <p className="text-xs text-ink leading-relaxed font-mono">
               {aiEvents[aiEvents.length - 1]}
             </p>
           </div>
@@ -356,79 +359,79 @@ export default function CrisisSimulationPage() {
         {/* ------------------------------------------------------------- */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {/* CPU Metric */}
-          <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5 shadow-md">
-            <div className="flex justify-between text-xs text-slate-400 font-mono">
-              <span>CPU SATURATION</span>
-              <span className={metrics.cpuPercent > 80 ? "text-rose-400 font-bold" : "text-emerald-400"}>
+          <div className="p-4 rounded-xl bg-panel/80 border border-line space-y-1.5 shadow-md">
+            <div className="flex justify-between text-xs text-faint font-mono">
+              <span>CPU load</span>
+              <span className={metrics.cpuPercent > 80 ? "text-bad font-bold" : "text-good"}>
                 {metrics.cpuPercent.toFixed(1)}%
               </span>
             </div>
-            <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden">
+            <div className="w-full bg-well h-2 rounded-full overflow-hidden">
               <div
-                className={`h-full ${metrics.cpuPercent > 80 ? "bg-rose-500" : "bg-emerald-500"} transition-all duration-500`}
+                className={`h-full ${metrics.cpuPercent > 80 ? "bg-bad" : "bg-good"} transition-all duration-500`}
                 style={{ width: `${Math.min(100, metrics.cpuPercent)}%` }}
               />
             </div>
-            <span className="text-[10px] text-slate-400 font-mono">Cluster Compute Nodes</span>
+            <span className="text-[10px] text-faint font-mono">Cluster Compute Nodes</span>
           </div>
 
           {/* P99 Latency Metric */}
-          <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5 shadow-md">
-            <div className="flex justify-between text-xs text-slate-400 font-mono">
+          <div className="p-4 rounded-xl bg-panel/80 border border-line space-y-1.5 shadow-md">
+            <div className="flex justify-between text-xs text-faint font-mono">
               <span>P99 LATENCY</span>
-              <span className={metrics.latencyMs > 300 ? "text-rose-400 font-bold" : "text-emerald-400"}>
+              <span className={metrics.latencyMs > 300 ? "text-bad font-bold" : "text-good"}>
                 {metrics.latencyMs} ms
               </span>
             </div>
-            <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden">
+            <div className="w-full bg-well h-2 rounded-full overflow-hidden">
               <div
-                className={`h-full ${metrics.latencyMs > 300 ? "bg-rose-500" : "bg-emerald-500"} transition-all duration-500`}
+                className={`h-full ${metrics.latencyMs > 300 ? "bg-bad" : "bg-good"} transition-all duration-500`}
                 style={{ width: `${Math.min(100, (metrics.latencyMs / 4000) * 100)}%` }}
               />
             </div>
-            <span className="text-[10px] text-slate-400 font-mono">Target: &lt; 50ms</span>
+            <span className="text-[10px] text-faint font-mono">Target: &lt; 50ms</span>
           </div>
 
           {/* Error Rate Metric */}
-          <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5 shadow-md">
-            <div className="flex justify-between text-xs text-slate-400 font-mono">
+          <div className="p-4 rounded-xl bg-panel/80 border border-line space-y-1.5 shadow-md">
+            <div className="flex justify-between text-xs text-faint font-mono">
               <span>ERROR RATE (5xx)</span>
-              <span className={metrics.errorRatePercent > 5 ? "text-rose-400 font-bold" : "text-emerald-400"}>
+              <span className={metrics.errorRatePercent > 5 ? "text-bad font-bold" : "text-good"}>
                 {metrics.errorRatePercent.toFixed(1)}%
               </span>
             </div>
-            <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden">
+            <div className="w-full bg-well h-2 rounded-full overflow-hidden">
               <div
-                className={`h-full ${metrics.errorRatePercent > 5 ? "bg-rose-500" : "bg-emerald-500"} transition-all duration-500`}
+                className={`h-full ${metrics.errorRatePercent > 5 ? "bg-bad" : "bg-good"} transition-all duration-500`}
                 style={{ width: `${Math.min(100, (metrics.errorRatePercent / 60) * 100)}%` }}
               />
             </div>
-            <span className="text-[10px] text-slate-400 font-mono">Failing Ingress Traffic</span>
+            <span className="text-[10px] text-faint font-mono">Failing Ingress Traffic</span>
           </div>
 
           {/* Custom Scenario Metric */}
-          <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5 shadow-md">
-            <div className="flex justify-between text-xs text-slate-400 font-mono">
+          <div className="p-4 rounded-xl bg-panel/80 border border-line space-y-1.5 shadow-md">
+            <div className="flex justify-between text-xs text-faint font-mono">
               <span>{metrics.primaryResourceMetric.name.toUpperCase()}</span>
               <span
                 className={
                   metrics.primaryResourceMetric.isCritical && !isResolved
-                    ? "text-rose-400 font-bold"
-                    : "text-emerald-400 font-bold"
+                    ? "text-bad font-bold"
+                    : "text-good font-bold"
                 }
               >
                 {isResolved ? "Normal" : metrics.primaryResourceMetric.value}
               </span>
             </div>
-            <div className="w-full bg-slate-950 h-2 rounded-full overflow-hidden">
+            <div className="w-full bg-well h-2 rounded-full overflow-hidden">
               <div
                 className={`h-full ${
-                  metrics.primaryResourceMetric.isCritical && !isResolved ? "bg-rose-500" : "bg-emerald-500"
+                  metrics.primaryResourceMetric.isCritical && !isResolved ? "bg-bad" : "bg-good"
                 } transition-all duration-500`}
                 style={{ width: `${isResolved ? 20 : metrics.primaryResourceMetric.percentage}%` }}
               />
             </div>
-            <span className="text-[10px] text-slate-400 font-mono">{scenario.affectedService}</span>
+            <span className="text-[10px] text-faint font-mono">{scenario.affectedService}</span>
           </div>
         </div>
 
@@ -437,33 +440,33 @@ export default function CrisisSimulationPage() {
         {/* ------------------------------------------------------------- */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Interactive Shell (2 Cols) */}
-          <div className="lg:col-span-2 rounded-2xl bg-[#050814] border border-cyan-500/30 overflow-hidden shadow-2xl flex flex-col justify-between min-h-[460px]">
+          <div className="lg:col-span-2 rounded-2xl bg-panel border border-beam/40 overflow-hidden shadow-2xl flex flex-col justify-between min-h-[460px]">
             {/* Terminal Header */}
-            <div className="bg-[#090e24] px-4 py-2.5 border-b border-slate-800 flex items-center justify-between text-xs">
+            <div className="bg-panel px-4 py-2.5 border-b border-line flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-rose-500 inline-block" />
-                <span className="w-3 h-3 rounded-full bg-amber-500 inline-block" />
-                <span className="w-3 h-3 rounded-full bg-emerald-500 inline-block" />
-                <span className="font-mono text-slate-300 ml-2">bastion // {scenario.affectedService}</span>
+                <span className="w-3 h-3 rounded-full bg-bad inline-block" />
+                <span className="w-3 h-3 rounded-full bg-warn inline-block" />
+                <span className="w-3 h-3 rounded-full bg-good inline-block" />
+                <span className="font-mono text-soft ml-2">bastion // {scenario.affectedService}</span>
               </div>
-              <span className="font-mono text-cyan-400 text-[11px]">INTERACTIVE SHELL</span>
+              <span className="font-mono text-beam text-[11px]">Type a command</span>
             </div>
 
             {/* Terminal Log Stream */}
-            <div className="p-4 font-mono text-xs space-y-2 max-h-[380px] overflow-y-auto text-slate-300 leading-relaxed">
+            <div className="p-4 font-mono text-xs space-y-2 max-h-[380px] overflow-y-auto text-soft leading-relaxed">
               {terminalLogs.map((log, idx) => (
                 <div
                   key={idx}
                   className={`leading-relaxed ${
                     log.startsWith("$")
-                      ? "text-cyan-400 font-bold"
+                      ? "text-beam font-bold"
                       : log.includes("ALERT") || log.includes("P0") || log.includes("TIMEOUT") || log.includes("FATAL")
-                      ? "text-rose-400 font-medium"
+                      ? "text-bad font-medium"
                       : log.includes("[OK]") || log.includes("recovering") || log.includes("neutralized")
-                      ? "text-emerald-400"
+                      ? "text-good"
                       : log.includes("[TOOL EXEC]")
-                      ? "text-violet-300 font-semibold"
-                      : "text-slate-300"
+                      ? "text-beam font-semibold"
+                      : "text-soft"
                   }`}
                 >
                   {log}
@@ -473,8 +476,8 @@ export default function CrisisSimulationPage() {
             </div>
 
             {/* Terminal Command Input */}
-            <div className="p-3 bg-[#080d1e] border-t border-slate-800 flex items-center gap-2">
-              <span className="text-cyan-400 font-mono font-bold">$</span>
+            <div className="p-3 bg-panel border-t border-line flex items-center gap-2">
+              <span className="text-beam font-mono font-bold">$</span>
               <input
                 type="text"
                 placeholder="Enter command e.g. psql -c '...', kubectl logs, trip-circuit-breaker, rollback..."
@@ -483,7 +486,7 @@ export default function CrisisSimulationPage() {
                 onKeyDown={(e) => {
                   if (e.key === "Enter") executeCommand(commandInput);
                 }}
-                className="flex-1 bg-transparent font-mono text-xs text-white focus:outline-none"
+                className="flex-1 bg-transparent font-mono text-xs text-ink focus:outline-none"
               />
               <Button
                 variant="primary"
@@ -499,10 +502,10 @@ export default function CrisisSimulationPage() {
           {/* Right Col: Investigation Tools & Possible Solutions */}
           <div className="space-y-4">
             {/* Quick Investigation Tools */}
-            <Card className="border-cyan-500/30 bg-[#070b20]">
+            <Card className="border-beam/40 bg-panel">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm text-cyan-300 flex items-center gap-2">
-                  <Search className="w-4 h-4 text-cyan-400" />
+                <CardTitle className="text-sm text-beam flex items-center gap-2">
+                  <Search className="w-4 h-4 text-beam" />
                   Candidate Investigation Tools
                 </CardTitle>
                 <CardDescription className="text-xs">
@@ -515,10 +518,10 @@ export default function CrisisSimulationPage() {
                     key={i}
                     variant="outline"
                     size="sm"
-                    className="w-full text-xs justify-start font-mono text-slate-300 border-slate-800 hover:border-cyan-400 hover:text-cyan-300 cursor-pointer"
+                    className="w-full text-xs justify-start font-mono text-soft border-line hover:border-beam hover:text-beam cursor-pointer"
                     onClick={() => executeCommand(tool.command)}
                   >
-                    <ChevronRight className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                    <ChevronRight className="w-3.5 h-3.5 text-beam shrink-0" />
                     <span className="truncate">{tool.name}</span>
                   </Button>
                 ))}
@@ -526,10 +529,10 @@ export default function CrisisSimulationPage() {
             </Card>
 
             {/* Playbook Solutions */}
-            <Card className="border-rose-500/30 bg-[#090a1f]">
+            <Card className="border-bad/40 bg-panel">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm text-rose-300 flex items-center gap-2">
-                  <Flame className="w-4 h-4 text-rose-400" />
+                <CardTitle className="text-sm text-bad flex items-center gap-2">
+                  <Flame className="w-4 h-4 text-bad" />
                   Tactical SRE Mitigations
                 </CardTitle>
                 <CardDescription className="text-xs">
@@ -541,22 +544,22 @@ export default function CrisisSimulationPage() {
                   <div
                     key={i}
                     onClick={() => executeCommand(sol.commandExample)}
-                    className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-cyan-400 text-xs space-y-1 cursor-pointer transition-all"
+                    className="p-2.5 rounded-xl bg-panel/90 border border-line hover:border-beam text-xs space-y-1 cursor-pointer transition-all"
                   >
                     <div className="flex items-center justify-between font-mono text-[11px]">
-                      <span className="font-bold text-white">{sol.title}</span>
-                      <span className="text-cyan-400">{sol.effectivenessScore}% Eff.</span>
+                      <span className="font-bold text-ink">{sol.title}</span>
+                      <span className="text-beam">{sol.effectivenessScore}% Eff.</span>
                     </div>
-                    <p className="text-[10px] text-slate-400">{sol.tradeOff}</p>
+                    <p className="text-[10px] text-faint">{sol.tradeOff}</p>
                   </div>
                 ))}
               </CardContent>
             </Card>
 
             {/* Resolution & Explain Decisions CTA */}
-            <div className="p-4 rounded-xl bg-slate-900/90 border border-cyan-500/30 space-y-3">
+            <div className="p-4 rounded-xl bg-panel/90 border border-beam/40 space-y-3">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-white">Active Mitigations:</span>
+                <span className="font-semibold text-ink">Active Mitigations:</span>
                 <Badge variant={isResolved ? "emerald" : "amber"}>
                   {isResolved ? "Incident Stabilized" : `${appliedMitigations.length} Triggered`}
                 </Badge>
@@ -564,10 +567,10 @@ export default function CrisisSimulationPage() {
 
               <div className="space-y-1 text-xs">
                 {appliedMitigations.length === 0 ? (
-                  <div className="text-slate-400 text-[11px] italic">No mitigation runbooks executed yet.</div>
+                  <div className="text-faint text-[11px] italic">No mitigation runbooks executed yet.</div>
                 ) : (
                   appliedMitigations.map((action, i) => (
-                    <div key={i} className="flex items-center gap-1.5 text-emerald-400 font-mono text-[11px]">
+                    <div key={i} className="flex items-center gap-1.5 text-good font-mono text-[11px]">
                       <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                       <span>{action}</span>
                     </div>
@@ -592,25 +595,25 @@ export default function CrisisSimulationPage() {
       {/* CANDIDATE DECISION EXPLANATION & EVALUATION MODAL */}
       {/* ------------------------------------------------------------- */}
       {showExplanationModal && (
-        <div className="fixed inset-0 z-50 bg-[#02040b]/90 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="max-w-2xl w-full bg-[#080d22] border border-cyan-500/40 rounded-3xl shadow-2xl p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-panel backdrop-blur-md flex items-center justify-center p-4">
+          <div className="max-w-2xl w-full bg-panel border border-beam/40 rounded-3xl shadow-2xl p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto">
             {!evaluationResult ? (
               <div className="space-y-5">
                 <div className="flex items-start justify-between">
                   <div>
-                    <Badge variant="cyan" className="mb-1">
+                    <Badge variant="beam" className="mb-1">
                       INCIDENT COMMANDER DEFENSE
                     </Badge>
-                    <h3 className="text-xl font-bold text-white">
+                    <h3 className="text-xl font-bold text-ink">
                       Explain Your Decisions &amp; Recovery Strategy
                     </h3>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-faint">
                       Your root cause, trade-offs and prevention plan are scored from what you write here.
                     </p>
                   </div>
                   <button
                     onClick={() => setShowExplanationModal(false)}
-                    className="text-slate-400 hover:text-white text-sm"
+                    className="text-faint hover:text-ink text-sm"
                   >
                     ✕
                   </button>
@@ -618,7 +621,7 @@ export default function CrisisSimulationPage() {
 
                 {/* Question 1: Root Cause */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-mono text-cyan-300 font-semibold block">
+                  <label className="text-xs font-mono text-beam font-semibold block">
                     1. Root Cause Analysis: What triggered this incident?
                   </label>
                   <textarea
@@ -626,13 +629,13 @@ export default function CrisisSimulationPage() {
                     value={candidateRootCause}
                     onChange={(e) => setCandidateRootCause(e.target.value)}
                     placeholder="e.g. Unindexed foreign key lock contention on ledger_accounts blocking connection pool..."
-                    className="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-400"
+                    className="w-full p-2.5 rounded-xl bg-panel border border-line text-xs text-ink focus:outline-none focus:border-beam"
                   />
                 </div>
 
                 {/* Question 2: Trade-offs Accepted */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-mono text-amber-300 font-semibold block">
+                  <label className="text-xs font-mono text-warn font-semibold block">
                     2. Trade-offs: What trade-offs did you make during mitigation?
                   </label>
                   <textarea
@@ -640,13 +643,13 @@ export default function CrisisSimulationPage() {
                     value={candidateTradeOffs}
                     onChange={(e) => setCandidateTradeOffs(e.target.value)}
                     placeholder="e.g. Aborted batch analytics queries and shed non-idempotent traffic to protect checkout availability..."
-                    className="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-400"
+                    className="w-full p-2.5 rounded-xl bg-panel border border-line text-xs text-ink focus:outline-none focus:border-beam"
                   />
                 </div>
 
                 {/* Question 3: Recovery & Prevention */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-mono text-emerald-300 font-semibold block">
+                  <label className="text-xs font-mono text-good font-semibold block">
                     3. Recovery Strategy: How will you permanently prevent recurrence?
                   </label>
                   <textarea
@@ -654,7 +657,7 @@ export default function CrisisSimulationPage() {
                     value={candidateRecoveryStrategy}
                     onChange={(e) => setCandidateRecoveryStrategy(e.target.value)}
                     placeholder="e.g. Create CONCURRENTLY index on foreign key, add PgBouncer statement pooling, and automated canary rollbacks..."
-                    className="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-400"
+                    className="w-full p-2.5 rounded-xl bg-panel border border-line text-xs text-ink focus:outline-none focus:border-beam"
                   />
                 </div>
 
@@ -666,7 +669,7 @@ export default function CrisisSimulationPage() {
                       setCandidateTradeOffs(scenario.rubric.tradeOffs.targetConcept);
                       setCandidateRecoveryStrategy(scenario.rubric.recoveryStrategy.targetConcept);
                     }}
-                    className="text-xs text-cyan-400 hover:underline font-mono cursor-pointer"
+                    className="text-xs text-beam hover:underline font-mono cursor-pointer"
                   >
                     Prefill Staff SRE Exemplary Defense
                   </button>
@@ -681,7 +684,7 @@ export default function CrisisSimulationPage() {
                     onClick={handleSubmitDecisions}
                   >
                     {isSubmittingEval ? (
-                      <RefreshCw className="w-4 h-4 animate-spin text-white" />
+                      <Busy />
                     ) : (
                       "Submit & Score Crisis Performance"
                     )}
@@ -693,16 +696,16 @@ export default function CrisisSimulationPage() {
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <Badge variant="emerald">EVALUATION SCORECARD</Badge>
-                    <h3 className="text-xl font-bold text-white mt-1">
+                    <Badge variant="emerald">Your score</Badge>
+                    <h3 className="text-xl font-bold text-ink mt-1">
                       {evaluationResult.performanceTier}
                     </h3>
                   </div>
                   <div className="text-right">
-                    <div className="text-3xl font-extrabold font-mono text-cyan-300">
+                    <div className="text-3xl font-extrabold font-mono text-beam">
                       {evaluationResult.overallScore}/100
                     </div>
-                    <span className="text-[10px] text-slate-400 font-mono">
+                    <span className="text-[10px] text-faint font-mono">
                       Mitigation: {evaluationResult.mitigationTimeSec}s
                     </span>
                   </div>
@@ -711,21 +714,21 @@ export default function CrisisSimulationPage() {
                 {/* 5-Dimension Scoring Breakdown */}
                 <div className="space-y-3">
                   {evaluationResult.dimensionScores.map((dim, i) => (
-                    <div key={i} className="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1">
+                    <div key={i} className="p-3 rounded-xl bg-panel/90 border border-line space-y-1">
                       <div className="flex items-center justify-between text-xs font-mono">
-                        <span className="text-white font-semibold">{dim.dimension}</span>
-                        <span className="text-cyan-400 font-bold">
+                        <span className="text-ink font-semibold">{dim.dimension}</span>
+                        <span className="text-beam font-bold">
                           {dim.score}/{dim.maxScore} pts
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-300">{dim.feedback}</p>
+                      <p className="text-[11px] text-soft">{dim.feedback}</p>
                     </div>
                   ))}
                 </div>
 
                 {/* Synthesis Feedback */}
-                <div className="p-3.5 rounded-xl bg-slate-950 border border-cyan-500/30 text-xs text-slate-200">
-                  <span className="text-[10px] font-mono text-cyan-400 uppercase font-semibold block mb-0.5">
+                <div className="p-3.5 rounded-xl bg-well border border-beam/40 text-xs text-ink">
+                  <span className="text-[10px] font-mono text-beam font-semibold block mb-0.5">
                     Incident Commander Synthesis
                   </span>
                   <p>{evaluationResult.summaryFeedback}</p>
