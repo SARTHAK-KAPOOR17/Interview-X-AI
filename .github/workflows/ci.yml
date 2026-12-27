@@ -55,6 +55,17 @@ jobs:
           COMPOSE_PROFILES: monitoring
       - if: failure()
         run: docker compose -f compose.yaml -f compose.queue.yaml --profile monitoring logs
+  cloudflare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      # Cloudflare's own runtime, on this machine. Nothing is put online.
+      - run: bash scripts/cloudflare.sh preview > cloudflare.log 2>&1 &
+      - run: timeout 600 bash -c 'until curl -sf -o /dev/null http://localhost:8787/; do sleep 3; done'
+      - run: bash scripts/check-cloudflare.sh http://localhost:8787
+      - if: failure()
+        run: tail -n 100 cloudflare.log
   database:
     runs-on: ubuntu-latest
     timeout-minutes: 15

@@ -1,0 +1,16 @@
+// Runs the app on Cloudflare Workers. See DEPLOYMENT.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "interviewx-ai",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  // The second one keeps requests to addresses from resumes on the public internet.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "interviewx-ai" }],
+  "vars": {
+    // Only Cloudflare can set this header here. A visitor could write anything into the usual one.
+    "VISITOR_ADDRESS_HEADER": "cf-connecting-ip"
+  },
+  "observability": { "enabled": true }
+}
