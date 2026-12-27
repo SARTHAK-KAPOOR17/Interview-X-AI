@@ -1,5 +1,6 @@
 "use client";
 
+import { belongsTo } from "@/lib/client/data";
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { authErrorMessage } from "@/lib/supabase/auth-errors";
@@ -75,10 +76,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .eq("user_id", userId)
         .order("created_at", { ascending: false });
 
-      if (data && !error && data.length > 0) {
+      if (data && !error) {
         setResumes(data);
-        const active = data.find((r) => r.is_active) || data[0];
-        setActiveResumeState(active);
+        setActiveResumeState(data.find((r) => r.is_active) || data[0] || null);
       }
     } catch {
       // Fallback to state
@@ -96,8 +96,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // candidate-editable auth metadata or an optional public.users mirror.
       role: "candidate",
     });
-    void fetchUserResumes(sUser.id);
-  }, [fetchUserResumes]);
+  }, []);
 
   // Initialize auth state
   useEffect(() => {
@@ -121,6 +120,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // When configured with live Supabase:
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!active) return;
+      belongsTo(session?.user?.id ?? null);
       setSession(session);
       if (session?.user) {
         setSupabaseUser(session.user);
@@ -143,6 +143,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
+      belongsTo(session?.user?.id ?? null);
       setSession(session);
       if (session?.user) {
         setSupabaseUser(session.user);
@@ -150,6 +151,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } else {
         setSupabaseUser(null);
         setUser(null);
+        setResumes([]);
+        setActiveResumeState(null);
       }
       setLoading(false);
     });
@@ -160,13 +163,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [isConfigured, supabase, syncUserProfile]);
 
-  const fetchResumes = async () => {
-    if (user?.id) {
-      if (isConfigured) {
-        await fetchUserResumes(user.id);
-      }
-    }
-  };
+  // Only the resume page shows them, so only that page asks for them.
+  const userId = user?.id;
+  const fetchResumes = useCallback(async () => {
+    if (userId && isConfigured) await fetchUserResumes(userId);
+  }, [userId, isConfigured, fetchUserResumes]);
 
   const signIn = async (email: string, password: string) => {
     if (!isConfigured) {

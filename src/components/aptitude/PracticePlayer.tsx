@@ -1,5 +1,6 @@
 "use client";
 
+import { expire } from "@/lib/client/data";
 import { PageSkeleton } from "@/components/ui/Skeleton";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -99,7 +100,7 @@ export default function PracticePlayer({ source }: { source: PracticeSource }) {
     if (option === null || status === "signed-out") return;
     const body = { questionId: id, selectedOption: option, timeSpentMs, requestId: crypto.randomUUID() };
     // Saving happens in the background; one quiet retry covers a brief network drop.
-    api("attempts", { body }).catch(() => new Promise((resolve) => setTimeout(resolve, 2000)).then(() => api("attempts", { body }))).catch((cause) => setNotice(`This answer was not saved to your progress. ${messageOf(cause)}`));
+    api("attempts", { body }).catch(() => new Promise((resolve) => setTimeout(resolve, 2000)).then(() => api("attempts", { body }))).then(() => expire("/api/aptitude/profile")).catch((cause) => setNotice(`This answer was not saved to your progress. ${messageOf(cause)}`));
   }, [checking, current, replies, status]);
 
   const toggleSaved = useCallback(async () => {
@@ -107,7 +108,7 @@ export default function PracticePlayer({ source }: { source: PracticeSource }) {
     if (status === "signed-out") { setNotice("Sign in to save questions."); return; }
     const next = !isSaved;
     setSaved((all) => ({ ...all, [current.id]: next }));
-    try { await api("bookmarks", { body: { questionId: current.id, bookmarked: next } }); } catch (cause) { setSaved((all) => ({ ...all, [current.id]: !next })); setNotice(messageOf(cause)); }
+    try { await api("bookmarks", { body: { questionId: current.id, bookmarked: next } }); expire("/api/aptitude/profile"); } catch (cause) { setSaved((all) => ({ ...all, [current.id]: !next })); setNotice(messageOf(cause)); }
   }, [current, isSaved, status]);
 
   useEffect(() => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { Busy } from "@/components/ui/Skeleton";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useInterview } from "@/context/InterviewContext";
@@ -25,7 +25,8 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 export default function ResumeAnalysisPage() {
   const router = useRouter();
   const { resume, setResume } = useInterview();
-  const { uploadResumePdf, user, resumes } = useAuth();
+  const { uploadResumePdf, user, resumes, fetchResumes } = useAuth();
+  useEffect(() => { void fetchResumes(); }, [fetchResumes]);
 
   const [isScanning, setIsScanning] = useState(false);
   const [scanProgress, setScanProgress] = useState(100);

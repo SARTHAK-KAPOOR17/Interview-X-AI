@@ -37,16 +37,15 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
       try { await InterviewSessionManager.evaluateCompletedSession(id, sessionToken); }
       catch { /* Report scores may be unavailable; session ownership is verified by the query below. */ }
     }
-    const { data, error } = await createAdminClient()
-      .from("interview_engine_sessions")
-      .select("session_id,user_id,interview_type,source_label,status,started_at,updated_at,session_state")
-      .eq("session_id", id)
-      .eq("user_id", user.id)
-      .eq("status", "completed")
-      .maybeSingle();
-    if (error || !data) return NextResponse.json({ error: "Interview report was not found." }, { status: 404 });
     const admin = createAdminClient();
-    const [{ data: codingRows, error: codingError }, { data: monitoringRows, error: monitoringError }] = await Promise.all([
+    const [{ data, error }, { data: codingRows, error: codingError }, { data: monitoringRows, error: monitoringError }] = await Promise.all([
+      admin
+        .from("interview_engine_sessions")
+        .select("session_id,user_id,interview_type,source_label,status,started_at,updated_at,session_state")
+        .eq("session_id", id)
+        .eq("user_id", user.id)
+        .eq("status", "completed")
+        .maybeSingle(),
       admin
       .from("coding_submissions")
       .select("submission_id,problem_id,question_index,language,submitted_code,public_tests_passed,public_tests_total,hidden_tests_passed,hidden_tests_total,runtime_ms,memory_kb,submission_status,coding_score,qualitative_feedback,public_test_results,hidden_test_results,created_at")
@@ -57,6 +56,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
         .select("event_id,event_type,elapsed_seconds,confidence,candidate_note,created_at")
         .eq("session_id", id).eq("user_id", user.id).order("created_at", { ascending: true }).limit(500),
     ]);
+    if (error || !data) return NextResponse.json({ error: "Interview report was not found." }, { status: 404 });
     if (codingError) console.error("[api/reports/:id] coding report lookup failed", { table: "coding_submissions", code: codingError.code || "unknown", message: codingError.message });
     if (monitoringError) console.error("[api/reports/:id] monitoring report lookup failed", { table: "interview_monitoring_events", code: monitoringError.code || "unknown", message: monitoringError.message });
     let coding = null;

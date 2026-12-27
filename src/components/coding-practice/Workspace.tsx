@@ -1,5 +1,6 @@
 "use client";
 
+import { expire } from "@/lib/client/data";
 import { Busy, RowsSkeleton, EditorSkeleton } from "@/components/ui/Skeleton";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import dynamic from "next/dynamic";
@@ -172,6 +173,7 @@ function CodePane({ problem, timed, onSubmitted }: { problem: PublicProblem; tim
         if (outcome.fatal) body.fatal = outcome.fatal; else body.outputs = outcome.outputs.map(({ value, error, timedOut, ms }) => ({ value, error, timedOut, ms }));
       }
       const result = await api<SubmitResult>("submit", { body });
+      expire("/api/coding-practice/");
       setPanel({ kind: "submit", result }); onSubmitted(result);
       if (result.status === "accepted" && !matchMedia("(prefers-reduced-motion: reduce)").matches) void import("canvas-confetti").then(({ default: confetti }) => confetti({ particleCount: 90, spread: 75, origin: { y: 0.75 }, colors: ["#2563eb", "#10b981", "#f59e0b", "#f43f5e"] }));
     } catch (cause) { setPanel(failure(cause)); }

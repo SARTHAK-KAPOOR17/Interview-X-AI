@@ -2,14 +2,14 @@
 
 import { RowsSkeleton, DashboardSkeleton } from "@/components/ui/Skeleton";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { RotateCcw } from "lucide-react";
+import LongList from "@/components/ui/LongList";
+import Problem from "@/components/ui/Problem";
+import { useData } from "@/lib/client/use-data";
 import { catalogItem } from "@/lib/coding-practice/catalog";
 import { LANGUAGE_LABEL } from "@/lib/coding-practice/starters";
 import type { CodingLanguageKey } from "@/lib/coding/types";
 import { STATUS_LABEL } from "./client";
-import { usePersistentError } from "@/components/coding-practice/usePersistentError";
-import { readPracticeApiResponse } from "@/lib/coding-practice/api-response";
+import { progressPath } from "./useCodingProgress";
 
 const titleOf = (slug: string) => catalogItem(slug)?.title || slug.replaceAll("-", " ");
 type ActivityRow = { submission_id: string; problem_slug: string; submission_status: string; created_at: string; language?: string; runtime_ms?: number | null; memory_kb?: number | null; public_tests_passed?: number; public_tests_total?: number };
@@ -17,36 +17,16 @@ type ProgressPayload = { totalSolved: number; totalSubmissions: number; acceptan
 type SubmissionPayload = { submissions: ActivityRow[] };
 
 export function RecordsPage({ mode }: { mode: "submissions" | "progress" }) {
-  const [data, setData] = useState<ProgressPayload | SubmissionPayload | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = usePersistentError(`ix:practice:records:${mode}`);
-  const [retry, setRetry] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const endpoint = mode === "progress" ? `/api/coding-practice/progress?timezone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}` : "/api/coding-practice/submissions";
-    void fetch(endpoint, { cache: "no-store", signal: controller.signal }).then(readPracticeApiResponse).then((response: unknown) => {
-      if (mode === "progress") {
-        if (!response || typeof response !== "object" || !Array.isArray((response as ProgressPayload).recent)) throw new Error("The progress response was invalid. Retry loading your profile.");
-        setData(response as ProgressPayload);
-      } else {
-        if (!response || typeof response !== "object" || !Array.isArray((response as SubmissionPayload).submissions)) throw new Error("The submission response was invalid. Retry loading your attempts.");
-        setData(response as SubmissionPayload);
-      }
-      setError("");
-    }).catch((cause: unknown) => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Could not load Coding Practice records."); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [mode, retry, setError]);
-
-  const retryPanel = error && <div role="alert" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warn/40 bg-warn/12 p-4 text-sm text-warn"><span>{error}</span><button onClick={() => { setLoading(true); setRetry((value) => value + 1); }} className="inline-flex items-center gap-2 rounded-lg border border-warn px-3 py-2"><RotateCcw size={14}/>Retry</button></div>;
+  const { data, error, loading, busy, retry } = useData<ProgressPayload | SubmissionPayload>(mode === "progress" ? progressPath() : "/api/coding-practice/submissions");
+  const problem = error && !data && <Problem title={mode === "progress" ? "Your progress did not load" : "Your submissions did not load"} detail={error.message} onRetry={retry} busy={busy} className="mt-6" />;
   if (mode === "progress") {
     const progress = data as ProgressPayload | null;
     const values: Array<[string, string | number]> = [["Solved", progress?.totalSolved ?? 0], ["Attempted", progress?.attempted ?? 0], ["Submissions", progress?.totalSubmissions ?? 0], ["Acceptance", progress ? `${progress.acceptanceRate}%` : 0], ["Current streak", progress ? `${progress.currentStreak} days` : 0], ["Longest streak", progress ? `${progress.longestStreak} days` : 0], ["Active days", progress?.totalActiveDays ?? 0]];
-    return <main className="mx-auto max-w-[1320px] px-4 py-8 sm:px-6 lg:px-8"><h1 className="text-3xl font-bold">My progress</h1><p className="mt-2 text-soft">Your private Coding Practice profile, calculated from saved attempts. A streak day requires at least one accepted solution.</p>{retryPanel}{loading ? <div className="mt-6"><DashboardSkeleton /></div> : !error && <><div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{values.map(([label, value]) => <div key={`metric:${label}`} className="rounded-2xl border border-line bg-panel p-5"><p className="text-sm text-soft">{label}</p><p className="mt-3 text-3xl font-bold">{value}</p></div>)}</div><ActivityHeatmap progress={progress}/><div className="mt-6 rounded-2xl border border-line bg-panel p-5"><h2 className="text-lg font-semibold">Recent activity</h2>{progress?.recent?.length ? <div className="mt-4 space-y-2">{progress.recent.map((row) => <Link href={`/coding-practice/${row.problem_slug}`} key={row.submission_id} className="flex justify-between rounded-lg bg-raised p-3 text-sm transition-colors hover:bg-line"><span>{titleOf(row.problem_slug)}</span><span className={row.submission_status === "accepted" ? "text-good" : "text-soft"}>{STATUS_LABEL[row.submission_status] || row.submission_status}, {new Date(row.created_at).toLocaleDateString()}</span></Link>)}</div> : <p className="mt-4 text-sm text-faint">No coding attempts yet. Complete a problem to start your profile.</p>}</div></>}</main>;
+    return <main className="mx-auto max-w-[1320px] px-4 py-8 sm:px-6 lg:px-8"><h1 className="text-3xl font-bold">My progress</h1><p className="mt-2 text-soft">Your private Coding Practice profile, calculated from saved attempts. A streak day requires at least one accepted solution.</p>{problem}{loading ? <div className="mt-6"><DashboardSkeleton /></div> : data && <><div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{values.map(([label, value]) => <div key={`metric:${label}`} className="rounded-2xl border border-line bg-panel p-5"><p className="text-sm text-soft">{label}</p><p className="mt-3 text-3xl font-bold">{value}</p></div>)}</div><ActivityHeatmap progress={progress}/><div className="mt-6 rounded-2xl border border-line bg-panel p-5"><h2 className="text-lg font-semibold">Recent activity</h2>{progress?.recent?.length ? <div className="mt-4 space-y-2">{progress.recent.map((row) => <Link href={`/coding-practice/${row.problem_slug}`} key={row.submission_id} className="flex justify-between rounded-lg bg-raised p-3 text-sm transition-colors hover:bg-line"><span>{titleOf(row.problem_slug)}</span><span className={row.submission_status === "accepted" ? "text-good" : "text-soft"}>{STATUS_LABEL[row.submission_status] || row.submission_status}, {new Date(row.created_at).toLocaleDateString()}</span></Link>)}</div> : <p className="mt-4 text-sm text-faint">No coding attempts yet. Complete a problem to start your profile.</p>}</div></>}</main>;
   }
 
   const submissions = (data as SubmissionPayload | null)?.submissions || [];
-  return <main className="mx-auto max-w-[1320px] px-4 py-8 sm:px-6 lg:px-8"><h1 className="text-3xl font-bold">Submissions</h1><p className="mt-2 text-soft">Your saved practice attempts and execution summaries.</p>{retryPanel}{loading ? <RowsSkeleton label="Loading your submissions" className="mt-6" /> : !error && <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-panel">{submissions.length ? <><div className="hidden grid-cols-[1fr_120px_130px_150px] gap-4 border-b border-line px-5 py-3 text-sm text-soft sm:grid"><span>Problem</span><span>Language</span><span>Result</span><span>Submitted</span></div>{submissions.map((row) => <div key={row.submission_id} className="grid gap-2 border-b border-line px-5 py-4 text-sm sm:grid-cols-[1fr_120px_130px_150px]"><Link className="font-medium hover:text-beam" href={`/coding-practice/${row.problem_slug}`}>{titleOf(row.problem_slug)}</Link><span className="text-soft">{LANGUAGE_LABEL[row.language as CodingLanguageKey] || row.language}</span><span className={row.submission_status === "accepted" ? "text-good" : "text-warn"}>{STATUS_LABEL[row.submission_status] || row.submission_status}</span><span className="text-faint">{row.created_at ? new Date(row.created_at).toLocaleString() : "—"}</span></div>)}</> : <p className="p-8 text-center text-sm text-soft">No saved submissions yet. Run and submit a solution to see it here.</p>}</div>}</main>;
+  return <main className="mx-auto max-w-[1320px] px-4 py-8 sm:px-6 lg:px-8"><h1 className="text-3xl font-bold">Submissions</h1><p className="mt-2 text-soft">Your saved practice attempts and execution summaries.</p>{problem}{loading ? <RowsSkeleton label="Loading your submissions" className="mt-6" /> : data && <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-panel">{submissions.length ? <><div className="hidden grid-cols-[1fr_120px_130px_180px] gap-4 border-b border-line px-5 py-3 text-sm text-soft sm:grid"><span>Problem</span><span>Language</span><span>Result</span><span>Submitted</span></div><LongList items={submissions} estimate={54} row={(row) => <div key={row.submission_id} className="grid gap-2 px-5 py-4 text-sm sm:grid-cols-[1fr_120px_130px_180px] sm:gap-4"><Link className="font-medium hover:text-beam" href={`/coding-practice/${row.problem_slug}`}>{titleOf(row.problem_slug)}</Link><span className="text-soft">{LANGUAGE_LABEL[row.language as CodingLanguageKey] || row.language}</span><span className={row.submission_status === "accepted" ? "text-good" : "text-warn"}>{STATUS_LABEL[row.submission_status] || row.submission_status}</span><span className="text-faint">{row.created_at ? new Date(row.created_at).toLocaleString() : "—"}</span></div>} /></> : <p className="p-8 text-center text-sm text-soft">No saved submissions yet. Run and submit a solution to see it here.</p>}</div>}</main>;
 }
 
 function ActivityHeatmap({ progress }: { progress: ProgressPayload | null }) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { expire } from "@/lib/client/data";
 import { Busy } from "@/components/ui/Skeleton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -325,6 +326,7 @@ export default function VideoInterviewRoomPage() {
           body: JSON.stringify({ sessionId }),
         });
         if (!response.ok) throw new Error("The interview could not be closed on the server.");
+        expire("/api/reports");
         const { session } = await response.json();
         setSessionStatus(session.status);
         setAuthoritativeDeadline(session);

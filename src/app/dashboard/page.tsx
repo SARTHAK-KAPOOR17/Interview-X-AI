@@ -3,7 +3,9 @@
 import StickyBoard from "@/components/notes/StickyBoard";
 import StickyPad from "@/components/notes/StickyPad";
 import { DashboardSkeleton } from "@/components/ui/Skeleton";
-import { useEffect, useState } from "react";
+import Problem from "@/components/ui/Problem";
+import { RequestError } from "@/lib/client/data";
+import { useData } from "@/lib/client/use-data";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { ArrowRight, Award, BarChart3, BriefcaseBusiness, CalendarDays, FileText, Play, TrendingUp } from "lucide-react";
@@ -52,52 +54,13 @@ function ProgressChart({ points }: { points: DashboardData["summary"]["progress"
 
 export default function DashboardPage() {
   const { user, supabaseUser, loading: authLoading, isConfigured } = useAuth();
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [viewState, setViewState] = useState<"loading" | "loaded" | "empty" | "unauthenticated" | "database_not_configured" | "storage_not_configured" | "session_error" | "error">("loading");
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    void Promise.resolve().then(async () => {
-      if (authLoading) return;
-      if (!isConfigured) {
-        if (active) setViewState("database_not_configured");
-        return;
-      }
-      if (!supabaseUser) {
-        if (active) setViewState("unauthenticated");
-        return;
-      }
-
-      try {
-        const response = await fetch("/api/reports", { cache: "no-store", credentials: "same-origin" });
-        const result = await response.json() as DashboardData & { code?: string; error?: string };
-        if (!response.ok) {
-          if (active) {
-            if (result.code === "not_authenticated") {
-              setError("Your browser session is active, but the server could not verify it. Refresh the page or sign in again.");
-              setViewState("session_error");
-            } else {
-              setError(result.error || "Interview history could not be loaded.");
-              setViewState(result.code === "database_not_configured" ? "database_not_configured" : "error");
-            }
-          }
-          return;
-        }
-        if (active) {
-          setData(result);
-          if (!result.persistenceAvailable) setViewState("storage_not_configured");
-          else setViewState(result.reports.length ? "loaded" : "empty");
-        }
-      } catch (reason: unknown) {
-        if (active) {
-          setError(reason instanceof Error ? reason.message : "Interview history could not be loaded.");
-          setViewState("error");
-        }
-      }
-    });
-    return () => { active = false; };
-  }, [authLoading, isConfigured, supabaseUser]);
+  const ready = !authLoading && isConfigured && Boolean(supabaseUser);
+  const { data, error: failure, retry, busy } = useData<DashboardData>(ready ? "/api/reports" : null);
+  const code = failure instanceof RequestError ? failure.code : "";
+  const viewState = authLoading ? "loading" : !isConfigured ? "database_not_configured" : !supabaseUser ? "unauthenticated"
+    : data ? (!data.persistenceAvailable ? "storage_not_configured" : data.reports.length ? "loaded" : "empty")
+    : !failure ? "loading" : code === "not_authenticated" ? "session_error" : code === "database_not_configured" ? "database_not_configured" : "error";
+  const error = viewState === "session_error" ? "Your browser session is active, but the server could not verify it. Refresh the page or sign in again." : failure?.message;
 
   const reports = data?.reports || [];
   const categories = data?.summary.categoryAverages || [];
@@ -127,7 +90,7 @@ export default function DashboardPage() {
       : viewState === "unauthenticated" ? <HistoryMessage title="Sign in to view your interview history" description="Your interview history is private and available after you sign in." action="Sign in" href="/login" />
       : viewState === "database_not_configured" ? <HistoryMessage title="Interview history database is not configured" description={error || "Set up the Supabase project URL and public key for this application."} />
       : viewState === "storage_not_configured" ? <HistoryMessage title="Interview history storage is not configured" description="The server can authenticate your account, but persistent interview session storage is unavailable. Configure the server-only Supabase secret key and apply the interview history migrations." />
-      : <HistoryMessage title={viewState === "session_error" ? "Server could not verify your session" : "Could not load interview history"} description={error || "The history request failed. Your sign-in is not being treated as a database error."} />}
+      : <Problem title={viewState === "session_error" ? "Server could not verify your session" : "Could not load interview history"} detail={error} onRetry={retry} busy={busy} />}
     {(viewState === "loaded" || viewState === "empty") && <div className="mt-5 grid gap-8 rounded-2xl border border-line bg-panel p-5 shadow-sm lg:grid-cols-[17rem_minmax(0,1fr)]"><StickyPad cheer={cheer} className="lg:pt-10" /><StickyBoard /></div>}
   </div>;
 }

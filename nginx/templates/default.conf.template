@@ -131,7 +131,7 @@ server {
     }
 
     # Large files with fixed names: the Python runtime, the face model and the avatar. After a minute Nginx asks the
-    # app whether they changed. Browsers ask Nginx every time and usually get a short "not modified".
+    # app whether they changed. Browsers keep them for a day, as the app tells them to.
     location ~ ^/(pyodide|mediapipe|avatar)/ {
         proxy_cache assets;
         proxy_cache_key $uri;

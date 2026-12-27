@@ -273,7 +273,7 @@ export default function CrisisSimulationPage() {
               <span className="font-extrabold text-bad text-xs">
                 {scenario.severity} CONTROLLED INCIDENT SIMULATOR
               </span>
-              <Badge variant={isResolved ? "emerald" : "rose"}>
+              <Badge variant={isResolved ? "emerald" : "rose"} className="bg-panel">
                 {isResolved ? "INCIDENT RESOLVED" : "Time is running out"}
               </Badge>
               <Badge variant="beam" className="font-mono text-[10px]">

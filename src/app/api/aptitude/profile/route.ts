@@ -3,7 +3,7 @@ import { handleAptitude, noStore } from "@/lib/aptitude/api";
 import { summarizeAssessment } from "@/lib/aptitude/assessment-service";
 import { aptitudeDatabaseError } from "@/lib/aptitude/database-errors";
 import { buildAptitudeProfile, type AptitudeAttemptRow } from "@/lib/aptitude/runtime";
-import { requirePracticeUser } from "@/lib/coding-practice/auth";
+import { requirePracticeReader } from "@/lib/coding-practice/auth";
 
 const PAGE = 1000;
 const MAX_PAGES = 20;
@@ -11,7 +11,7 @@ const MAX_PAGES = 20;
 export async function GET() {
   await connection();
   return handleAptitude("load your aptitude progress", async () => {
-    const { user, admin } = await requirePracticeUser();
+    const { user, admin } = await requirePracticeReader();
     const attemptPage = (page: number) => admin.from("aptitude_attempts").select("question_id,is_correct,time_spent_ms,created_at", page ? {} : { count: "exact" }).eq("user_id", user.id).order("created_at", { ascending: false }).order("attempt_id").range(page * PAGE, page * PAGE + PAGE - 1);
     const [first, bookmarks, assessments] = await Promise.all([
       attemptPage(0),

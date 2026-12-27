@@ -1,7 +1,8 @@
 "use client";
 
 import { RowsSkeleton } from "@/components/ui/Skeleton";
-import { useEffect, useState } from "react";
+import Problem from "@/components/ui/Problem";
+import { useData } from "@/lib/client/use-data";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ClipboardList } from "lucide-react";
@@ -26,22 +27,15 @@ export default function CompletedInterviews({ eyebrow, title, description, empty
   only?: "resume";
   children: (reports: InterviewReportRecord[]) => ReactNode;
 }) {
-  const [data, setData] = useState<Loaded>({ state: "loading" });
-  useEffect(() => {
-    let active = true;
-    fetch("/api/reports", { cache: "no-store" }).then(async (response) => {
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Your interviews could not be loaded.");
-      if (active) setData({ state: "ready", reports: result.reports || [], stored: result.persistenceAvailable !== false });
-    }).catch((reason: unknown) => { if (active) setData({ state: "error", message: reason instanceof Error ? reason.message : "Your interviews could not be loaded." }); });
-    return () => { active = false; };
-  }, []);
+  const answer = useData<{ reports?: InterviewReportRecord[]; persistenceAvailable?: boolean }>("/api/reports");
+  const data: Loaded = answer.data ? { state: "ready", reports: answer.data.reports || [], stored: answer.data.persistenceAvailable !== false }
+    : answer.error ? { state: "error", message: answer.error.message } : { state: "loading" };
 
   const reports = data.state === "ready" ? data.reports.filter((report) => !only || report.interviewType === only) : [];
   return <div className="mx-auto max-w-5xl px-4 py-9 sm:px-6 lg:px-8">
     <header className="mb-7"><p className="text-sm font-semibold text-beam">{eyebrow}</p><h1 className="mt-1 text-3xl font-bold tracking-tight text-ink">{title}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-soft">{description}</p></header>
     {data.state === "loading" ? <RowsSkeleton label="Loading your interviews" />
-      : data.state === "error" ? <div role="alert"><Message title="Could not load your interviews" text={data.message} /></div>
+      : data.state === "error" ? <Problem title="Could not load your interviews" detail={data.message} onRetry={answer.retry} busy={answer.busy} />
       : !data.stored ? <Message title="Interview history is not set up" text="This server does not save interviews yet, so there are no results to show." />
       : reports.length === 0 ? <Message title={only && data.reports.length ? "No resume interviews yet" : "No interviews yet"} text={emptyText} href="/setup" action="Start an interview" />
       : children(reports)}
