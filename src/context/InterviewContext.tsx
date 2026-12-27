@@ -1,6 +1,7 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
+import { useAuth } from "@/context/AuthContext";
 import { InterviewPlan } from "@/lib/planning/planner-engine";
 
 export interface CandidateResume {
@@ -57,17 +58,6 @@ export interface InterviewDuration {
 export type InterviewMode = "technical" | "system-design";
 export type InterviewDifficulty = "Standard" | "Advanced" | "Extreme" | "Principal";
 
-export interface PanelMember {
-  id: string;
-  name: string;
-  role: string;
-  persona: string;
-  focus: string;
-  style: string;
-  avatarBg: string;
-  accentColor: string;
-}
-
 interface InterviewContextType {
   resume: CandidateResume;
   setResume: (resume: CandidateResume) => void;
@@ -83,7 +73,6 @@ interface InterviewContextType {
   setSelectedInterviewMode: (mode: InterviewMode) => void;
   selectedDifficulty: InterviewDifficulty;
   setSelectedDifficulty: (difficulty: InterviewDifficulty) => void;
-  panel: PanelMember[];
   activePlan: InterviewPlan | null;
   setActivePlan: (plan: InterviewPlan | null) => void;
   generatePlan: () => Promise<InterviewPlan | null>;
@@ -311,8 +300,8 @@ export const INTERVIEW_DURATIONS: InterviewDuration[] = [
     id: "dur-50",
     title: "FAANG Onsite Simulation",
     minutes: 50,
-    format: "4-Stage Multi-Panel Loop",
-    description: "Multi-agent panel loop spanning CV forensics, high-scale architecture, live P0 crisis, and executive composure.",
+    format: "4-Stage Onsite Loop",
+    description: "A longer interview spanning CV forensics, high-scale architecture, live P0 crisis, and executive composure.",
     breakdown: [
       { stage: "Resume Truth Map Audit", duration: "9 mins" },
       { stage: "High-Scale Architecture & Concurrency", duration: "17 mins" },
@@ -335,39 +324,6 @@ export const INTERVIEW_DURATIONS: InterviewDuration[] = [
   },
 ];
 
-export const DEFAULT_PANEL: PanelMember[] = [
-  {
-    id: "elena",
-    name: "Dr. Elena Vance",
-    role: "System Architecture Lead (AI Agent)",
-    persona: "Former Principal Architect @ Cloudflare & AWS",
-    focus: "Consensus, CAP theorem edge cases, storage bottlenecks, packet-level reliability",
-    style: "Deeply technical, analytical, probes every assumption with edge cases",
-    avatarBg: "from-cyan-500/20 to-blue-600/20 border-cyan-500/40 text-cyan-400",
-    accentColor: "#06b6d4",
-  },
-  {
-    id: "marcus",
-    name: "Marcus Chen",
-    role: "VP of Engineering (AI Agent)",
-    persona: "Engineering Executive & Startup Advisor",
-    focus: "Delivery speed vs tech debt, hiring standards, incident blast radius, cost economics",
-    style: "Strategic, pragmatic, demands quantifiable metrics and clear ROI",
-    avatarBg: "from-blue-500/20 to-indigo-600/20 border-blue-500/40 text-blue-400",
-    accentColor: "#3b82f6",
-  },
-  {
-    id: "sarah",
-    name: "Sarah Jenkins",
-    role: "Behavioral & Leadership Assessor (AI Agent)",
-    persona: "Organizational Psychologist & Talent Partner",
-    focus: "Conflict resolution under extreme stress, team psychological safety, communication",
-    style: "Empathetic yet razor-sharp at detecting rehearsed or fabricated answers",
-    avatarBg: "from-purple-500/20 to-violet-600/20 border-purple-500/40 text-purple-400",
-    accentColor: "#8b5cf6",
-  },
-];
-
 const InterviewContext = createContext<InterviewContextType | undefined>(undefined);
 
 export function InterviewProvider({ children }: { children: React.ReactNode }) {
@@ -378,9 +334,13 @@ export function InterviewProvider({ children }: { children: React.ReactNode }) {
   const [selectedDuration, setSelectedDuration] = useState<InterviewDuration>(INTERVIEW_DURATIONS[1]); // First interview template: 30m
   const [selectedInterviewMode, setSelectedInterviewMode] = useState<InterviewMode>("technical");
   const [selectedDifficulty, setSelectedDifficulty] = useState<InterviewDifficulty>("Standard");
-  const [panel] = useState<PanelMember[]>(DEFAULT_PANEL);
   const [activePlan, setActivePlan] = useState<InterviewPlan | null>(null);
   const [isGeneratingPlan, setIsGeneratingPlan] = useState<boolean>(false);
+
+  // Nothing is saved until the saved choices were read, or the defaults would replace them on every page load.
+  const [restored, setRestored] = useState(false);
+  const { user, loading } = useAuth();
+  const ownerId = useRef<string | null>(null);
 
   // Load state from localStorage
   useEffect(() => {
@@ -391,6 +351,7 @@ export function InterviewProvider({ children }: { children: React.ReactNode }) {
         const saved = localStorage.getItem("interviewx_state");
         if (saved) {
           const parsed = JSON.parse(saved);
+          ownerId.current = typeof parsed.ownerId === "string" ? parsed.ownerId : null;
           if (parsed.resume) setResume(parsed.resume);
           if (parsed.selectedRole) setSelectedRole(parsed.selectedRole);
           if (parsed.selectedExperience) setSelectedExperience(parsed.selectedExperience);
@@ -405,16 +366,42 @@ export function InterviewProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // Ignore
       }
+      setRestored(true);
     });
     return () => { active = false; };
   }, []);
 
+  const resetToDefaults = useCallback(() => {
+    setResume(defaultResume);
+    setSelectedRole(AVAILABLE_ROLES.find((role) => role.id === "full-stack") || AVAILABLE_ROLES[0]);
+    setSelectedExperience(EXPERIENCE_LEVELS[0]);
+    setSelectedSalary(SALARY_PACKAGES[2]);
+    setSelectedDuration(INTERVIEW_DURATIONS[1]);
+    setSelectedInterviewMode("technical");
+    setSelectedDifficulty("Standard");
+    setActivePlan(null);
+  }, []);
+
+  // On a shared browser, the next person must not get the resume or the open interview of the last one.
+  useEffect(() => {
+    if (!restored || loading) return;
+    const current = user?.id || null;
+    const previous = ownerId.current;
+    ownerId.current = current;
+    if (!previous || previous === current) return;
+    localStorage.removeItem("interviewx_session_id");
+    localStorage.removeItem("interviewx_session_token");
+    queueMicrotask(resetToDefaults);
+  }, [restored, loading, user?.id, resetToDefaults]);
+
   // Save state to localStorage
   useEffect(() => {
+    if (!restored || loading) return;
     try {
       localStorage.setItem(
         "interviewx_state",
         JSON.stringify({
+          ownerId: user?.id || null,
           resume,
           selectedRole,
           selectedExperience,
@@ -428,7 +415,7 @@ export function InterviewProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore
     }
-  }, [resume, selectedRole, selectedExperience, selectedSalary, selectedDuration, selectedInterviewMode, selectedDifficulty, activePlan]);
+  }, [restored, loading, user?.id, resume, selectedRole, selectedExperience, selectedSalary, selectedDuration, selectedInterviewMode, selectedDifficulty, activePlan]);
 
   const generatePlan = useCallback(async (): Promise<InterviewPlan | null> => {
     setIsGeneratingPlan(true);
@@ -462,17 +449,6 @@ export function InterviewProvider({ children }: { children: React.ReactNode }) {
     }
   }, [resume, selectedRole, selectedExperience, selectedSalary, selectedDuration, selectedDifficulty, selectedInterviewMode]);
 
-  const resetToDefaults = () => {
-    setResume(defaultResume);
-    setSelectedRole(AVAILABLE_ROLES.find((role) => role.id === "full-stack") || AVAILABLE_ROLES[0]);
-    setSelectedExperience(EXPERIENCE_LEVELS[0]);
-    setSelectedSalary(SALARY_PACKAGES[2]);
-    setSelectedDuration(INTERVIEW_DURATIONS[1]);
-    setSelectedInterviewMode("technical");
-    setSelectedDifficulty("Standard");
-    setActivePlan(null);
-  };
-
   return (
     <InterviewContext.Provider
       value={{
@@ -490,7 +466,6 @@ export function InterviewProvider({ children }: { children: React.ReactNode }) {
         setSelectedInterviewMode,
         selectedDifficulty,
         setSelectedDifficulty,
-        panel,
         activePlan,
         setActivePlan,
         generatePlan,

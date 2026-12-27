@@ -605,7 +605,7 @@ export default function CrisisSimulationPage() {
                       Explain Your Decisions &amp; Recovery Strategy
                     </h3>
                     <p className="text-xs text-slate-400">
-                      The AI panel will evaluate your root cause analysis, trade-off awareness, and long-term guardrails.
+                      Your root cause, trade-offs and prevention plan are scored from what you write here.
                     </p>
                   </div>
                   <button

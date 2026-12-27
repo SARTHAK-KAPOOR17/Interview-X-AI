@@ -5,6 +5,7 @@ import { ROLE_COMPETENCY_MAPS } from "@/lib/planning/competency-maps";
 import { GeminiService } from "@/lib/gemini";
 import { createClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
 import { ApiTiming } from "@/lib/observability/api-timing";
+import { readResumeFacts } from "@/lib/resume/resume-text";
 import { addressOf, limited } from "@/lib/resilience/rate-limit";
 
 const allowedDurations = [20, 30, 40, 45, 50, 60] as const;
@@ -43,6 +44,7 @@ export async function POST(request: NextRequest) {
     const topSkills = Array.isArray(candidateInput.topSkills)
       ? candidateInput.topSkills.filter((skill): skill is string => typeof skill === "string").slice(0, 20).map((skill) => skill.slice(0, 60))
       : [];
+    if (input.interviewType === "resume" && !topSkills.length) topSkills.push(...readResumeFacts(safeString(candidateInput.summary, 1500, "")).topSkills);
     const plannerInput: PlannerInput = {
       candidateResume: {
         candidateName: safeString(candidateInput.candidateName, 80, safeString(input.candidateName, 80, "Candidate")),

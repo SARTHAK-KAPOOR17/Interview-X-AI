@@ -136,9 +136,9 @@ export default function RegisterPage() {
 
               <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-[11px] text-slate-400 space-y-1">
                 <div className="flex items-center gap-1.5 text-cyan-300 font-semibold font-mono">
-                  <ShieldCheck className="w-3.5 h-3.5" /> Zero-Trust Encryption
+                  <ShieldCheck className="w-3.5 h-3.5" /> Private by default
                 </div>
-                <div>Your CV and interview audio telemetry are protected by Row Level Security.</div>
+                <div>Other users cannot see your resume or your interview reports.</div>
               </div>
 
               <Button

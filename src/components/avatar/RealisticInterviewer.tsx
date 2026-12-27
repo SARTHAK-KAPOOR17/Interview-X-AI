@@ -107,7 +107,7 @@ export default function RealisticInterviewer({ name, state, candidateSpeaking, s
     if (ready) engineRef.current?.setCandidateSpeaking(candidateSpeaking);
   }, [ready, candidateSpeaking]);
 
-  if (failed) return <AiInterviewAvatar panelistName={name} panelistRole="AI interviewer" state={state} audioLevel={audioLevel} />;
+  if (failed) return <AiInterviewAvatar name={name} role="AI interviewer" state={state} audioLevel={audioLevel} />;
 
   const live = state === "speaking";
   return (

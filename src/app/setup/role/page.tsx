@@ -63,7 +63,7 @@ export default function JobRoleSelectionPage() {
           <Badge variant="cyanOnLight">STEP 2 OF 6: TARGET POSITION</Badge>
           <h1 className="text-3xl font-extrabold text-slate-900">Select Your Target Role</h1>
           <p className="text-sm text-slate-600 max-w-2xl mx-auto">
-            Choose the engineering archetype. The AI panel calibrates its architecture rubrics, distributed failure injects, and coding probes specifically for this profile.
+            Choose the job you are preparing for. The interviewer asks about the skills it needs.
           </p>
         </div>
 
