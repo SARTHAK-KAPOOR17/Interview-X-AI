@@ -13,6 +13,7 @@ export const LIMITS = {
   "interview-code-run": { limit: 6, seconds: 60 },
   "interview-code-submit": { limit: 4, seconds: 60 },
   "interview-start": { limit: 6, seconds: 60 },
+  "resume-upload": { limit: 6, seconds: 60 },
   "resume-research": { limit: 6, seconds: 60 },
   "interview-plan": { limit: 20, seconds: 60 },
   "crisis-evaluate": { limit: 20, seconds: 60 },

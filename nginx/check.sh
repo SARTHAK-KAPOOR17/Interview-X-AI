@@ -25,6 +25,9 @@ for path in / /api/health /_next/static/missing.js; do
   has "content policy on $path" "$(header Content-Security-Policy "$base$path")" "frame-ancestors 'none'"
   ok "no type guessing on $path" "$(header X-Content-Type-Options "$base$path")" nosniff
 done
+ok "there is one policy" "$(header Content-Security-Policy "$base/" | wc -l | tr -d ' ')" 1
+ok "another website cannot send requests" "$(status -H 'Origin: https://example.com' -H 'Content-Type: application/json' -d '{}' "$base/api/interview/plan")" 403
+ok "forms are refused by the API" "$(status -d 'a=1' "$base/api/interview/plan")" 415
 case "$(header Content-Security-Policy "$base/")" in *"'unsafe-eval'"*) ok "pages may not use eval" allowed blocked ;; *) ok "pages may not use eval" blocked blocked ;; esac
 
 echo "Caching"

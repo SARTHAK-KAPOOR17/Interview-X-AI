@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { CrisisEvaluator, CandidateCrisisSubmission } from "@/lib/crisis/crisis-evaluator";
+import { readCrisisSubmission } from "@/lib/crisis/crisis-submission";
+import { CrisisEvaluator } from "@/lib/crisis/crisis-evaluator";
 import { createClient } from "@/lib/supabase/server";
 import { addressOf, limited } from "@/lib/resilience/rate-limit";
 
@@ -7,11 +8,8 @@ export async function POST(request: NextRequest) {
   const tooMany = await limited("crisis-evaluate", addressOf(request), "Too many evaluations.");
   if (tooMany) return tooMany;
   try {
-    const body: CandidateCrisisSubmission = await request.json();
-
-    if (!body.scenarioId) {
-      return NextResponse.json({ error: "scenarioId is required." }, { status: 400 });
-    }
+    const body = readCrisisSubmission(await request.json());
+    if (!body) return NextResponse.json({ error: "A known scenario is required." }, { status: 400 });
 
     const evaluation = await CrisisEvaluator.evaluate(body);
 
@@ -54,11 +52,9 @@ export async function POST(request: NextRequest) {
       success: true,
       evaluation,
     });
-  } catch (error: any) {
-    console.error("Crisis evaluation API error:", error);
-    return NextResponse.json(
-      { error: error.message || "Failed to evaluate crisis decisions." },
-      { status: 500 }
-    );
+  } catch (error) {
+    if (error instanceof SyntaxError) return NextResponse.json({ error: "The request was not valid JSON." }, { status: 400 });
+    console.error("[api/crisis/evaluate] failed", { message: error instanceof Error ? error.message : "unknown" });
+    return NextResponse.json({ error: "Could not evaluate this incident. Retry in a moment." }, { status: 500 });
   }
 }

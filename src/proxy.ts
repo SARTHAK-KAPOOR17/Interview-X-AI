@@ -1,9 +1,14 @@
+import { refusal } from "@/lib/security/request-guard";
 import { readerId } from "@/lib/supabase/reader";
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
 
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    const refused = refusal(request.method, request.nextUrl.pathname, request.headers);
+    return refused ? NextResponse.json({ error: refused.error }, { status: refused.status, headers: { "Cache-Control": "no-store" } }) : NextResponse.next();
+  }
   let response = NextResponse.next({ request });
 
   const { url: supabaseUrl, key: supabaseKey, configured: isConfigured } = getSupabasePublicConfig();
@@ -24,6 +29,7 @@ export async function proxy(request: NextRequest) {
   if (!isProtectedRoute) return response;
 
   const supabase = createServerClient(supabaseUrl, supabaseKey, {
+    cookieOptions: { secure: request.headers.get("x-forwarded-proto")?.split(",")[0].trim() === "https" },
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -55,6 +61,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/api/:path*",
     "/dashboard/:path*",
     "/reports/:path*",
     "/setup/:path*",

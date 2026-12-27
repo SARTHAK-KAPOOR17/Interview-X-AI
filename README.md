@@ -62,10 +62,10 @@ flowchart TB
         Voice["Voice client"]
     end
 
-    Nginx["Nginx (in Docker)<br/>compression, caching,<br/>security headers, limits"]
+    Nginx["Nginx (in Docker)<br/>compression, caching,<br/>limits"]
 
     subgraph Next["Next.js 16 server"]
-        Proxy["proxy.ts<br/>sign-in check"]
+        Proxy["proxy.ts<br/>sign-in check,<br/>request guard"]
         API["Route handlers<br/>/api/*"]
         Engine["Interview engine<br/>planner, sessions, evaluator"]
         Guard["Rate limits, circuit breakers,<br/>bulkhead"]
@@ -229,10 +229,10 @@ In Docker, Nginx is the only way to reach the web app. The settings are in [`ngi
 |---|---|
 | Compression | gzip for pages, scripts, API replies and the Python runtime |
 | Caching | Scripts, the Python runtime and the avatar are kept in Nginx. Pages and API replies are not, because the app checks sign-in on every request. |
-| Security headers | Content security policy, no framing, no content type guessing, camera and microphone for this site only |
+| Security headers | The app sends them, see [SECURITY.md](SECURITY.md). Nginx adds its own only to answers it gives itself, such as "too many requests". |
 | Request limits | For each visitor, 30 page requests and 10 API requests a second, with room for short bursts. Requests can be 2 MB, or 6 MB for resumes. |
 
-If you connect the app to a new outside service from the browser, add its address to the `Content-Security-Policy` line. To check a running stack:
+If you connect the app to a new outside service from the browser, add its address in [`src/lib/security/headers.ts`](src/lib/security/headers.ts). To check a running stack:
 
 ```bash
 bash nginx/check.sh http://localhost:3000

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isServerSupabaseConfigured } from "@/lib/supabase/server";
-import { parseResume, resumeMimeType } from "@/lib/resume/resume-parser";
+import { limited } from "@/lib/resilience/rate-limit";
+import { isResumeFile, parseResume, resumeMimeType } from "@/lib/resume/resume-parser";
 import { GeminiService } from "@/lib/gemini";
 import { persistResumeUpload, ResumeUploadPersistenceError } from "@/lib/resume/persist-upload";
 
@@ -30,6 +31,9 @@ export async function POST(request: NextRequest) {
     if (file.size < 1 || file.size > 5 * 1024 * 1024) return NextResponse.json({ error: "Resume files must be 5 MB or smaller." }, { status: 413 });
 
     const bytes = Buffer.from(await file.arrayBuffer());
+    if (!isResumeFile(mimeType, bytes)) return NextResponse.json({ error: "This file is not a readable PDF or DOCX. Save it again and retry." }, { status: 400 });
+    const tooMany = await limited("resume-upload", user.id, "Too many uploads.");
+    if (tooMany) return tooMany;
     const parsed = await parseResume(file.name, mimeType, bytes);
     const { resume } = await persistResumeUpload(supabase, {
       userId: user.id,

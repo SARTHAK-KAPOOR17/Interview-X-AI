@@ -3,7 +3,6 @@
 import { Busy } from "@/components/ui/Skeleton";
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import {
   Brain,
@@ -21,7 +20,6 @@ import { useRefusal } from "@/components/ui/useRefusal";
 import { Card, CardContent } from "@/components/ui/Card";
 
 export default function RegisterPage() {
-  const router = useRouter();
   const { signUp } = useAuth();
 
   const [fullName, setFullName] = useState("");
@@ -46,7 +44,8 @@ export default function RegisterPage() {
     } else if (result.needsEmailConfirmation) {
       setSuccessMessage("Check your email and open the link to finish. If you already joined with Google, you can also continue with Google and set your password there.");
     } else {
-      router.push("/resume-analysis");
+      // A full load. The router may have prepared these pages while nobody was signed in, and would show the sign-in page again.
+      window.location.assign("/resume-analysis");
     }
   };
 

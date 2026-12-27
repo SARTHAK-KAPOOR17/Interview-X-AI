@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { MotionConfig } from "framer-motion";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import CookieNotice from "@/components/CookieNotice";
 import Welcome from "@/components/landing/Welcome";
 
 function ChromeContent({ children }: { children: React.ReactNode }) {
@@ -17,6 +18,7 @@ function ChromeContent({ children }: { children: React.ReactNode }) {
       {/* A new page comes up like stage lights. The key restarts that for each address. */}
       <main id="content" key={pathname} tabIndex={-1} className="flex-1 animate-lights-up outline-none">{children}</main>
       {pathname === "/" && <Footer />}
+      {!pathname.startsWith("/interview/") && <CookieNotice />}
     </>
   );
 }

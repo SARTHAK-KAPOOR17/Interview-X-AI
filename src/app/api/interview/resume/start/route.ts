@@ -4,7 +4,7 @@ import { createLiveInterviewPlan } from "@/lib/planning/planner-engine";
 import { GeminiService } from "@/lib/gemini";
 import { createClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
 import { limited } from "@/lib/resilience/rate-limit";
-import { parseResume, resumeMimeType, type ParsedResume } from "@/lib/resume/resume-parser";
+import { isResumeFile, parseResume, resumeMimeType, type ParsedResume } from "@/lib/resume/resume-parser";
 import { extractResumeLinks, extractResumeText, readResumeFacts, removeContactDetails } from "@/lib/resume/resume-text";
 import { persistResumeUpload } from "@/lib/resume/persist-upload";
 import { readLinks } from "@/lib/research/links";
@@ -37,6 +37,7 @@ export async function POST(request: NextRequest) {
     const supabase = supabaseConfigured ? await createClient() : null;
     const authCheck = supabase ? supabase.auth.getUser() : Promise.resolve({ data: { user: null } });
     const bytes = Buffer.from(await file.arrayBuffer());
+    if (!isResumeFile(mimeType, bytes)) return NextResponse.json({ error: "This file is not a readable PDF or DOCX. Save it again and retry." }, { status: 400 });
     // Read the file while the auth check is in flight; nothing is stored until it passes.
     const reading = extractResumeText(mimeType, bytes);
     reading.catch(() => undefined);

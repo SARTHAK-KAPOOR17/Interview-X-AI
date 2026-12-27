@@ -18,6 +18,9 @@ export interface ResumeFacts {
   topSkills: string[];
 }
 
+/** A small file can unpack to gigabytes. The text of a long resume is far below this. */
+const MAX_UNPACKED_BYTES = 8 * 1024 * 1024;
+
 function extractZipEntry(archive: Buffer, entryName: string) {
   const eocdSignature = 0x06054b50;
   let eocd = -1;
@@ -43,7 +46,7 @@ function extractZipEntry(archive: Buffer, entryName: string) {
       const start = localOffset + 30 + localNameLength + localExtraLength;
       const compressed = archive.subarray(start, start + compressedSize);
       if (method === 0) return compressed;
-      if (method === 8) return inflateRawSync(compressed);
+      if (method === 8) return inflateRawSync(compressed, { maxOutputLength: MAX_UNPACKED_BYTES });
       throw new Error("This DOCX compression method is not supported.");
     }
     cursor += 46 + fileNameLength + extraLength + commentLength;

@@ -21,10 +21,14 @@ limit_conn_zone $binary_remote_addr zone=connections:10m;
 limit_req_status 429;
 limit_conn_status 429;
 
-# Workers follow the policy of their own script. Only they may use eval, which running a candidate's JavaScript needs.
-map $uri $script_eval {
-    default                     "'wasm-unsafe-eval'";
-    ~^/(_next/static|coding)/   "'unsafe-eval'";
+# The app sends the security headers. These are for the answers that Nginx gives itself, which hold no page.
+map $upstream_http_content_security_policy $own_policy {
+    ""      "default-src 'none'; frame-ancestors 'none'";
+    default "";
+}
+map $upstream_http_x_content_type_options $own_nosniff {
+    ""      nosniff;
+    default "";
 }
 
 # Assets: ask the app for gzip once, keep that copy, and unpack it for the few clients without gzip.
@@ -60,12 +64,8 @@ server {
     gzip_types text/plain text/css text/x-component application/javascript text/javascript application/json image/svg+xml;
 
     # No location below may use add_header or proxy_set_header, because that would drop all of the ones set here.
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header X-Frame-Options "DENY" always;
-    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-    add_header Permissions-Policy "camera=(self), microphone=(self), display-capture=(), geolocation=()" always;
-    # jsDelivr serves the code editor. The other hosts are sign-in and data (Supabase), voice (Gemini) and the avatar (Simli).
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' $script_eval https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.simli.ai wss://api.simli.ai https://*.livekit.cloud wss://*.livekit.cloud; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    add_header Content-Security-Policy $own_policy always;
+    add_header X-Content-Type-Options $own_nosniff always;
     add_header Retry-After $retry_after always;
     add_header X-Cache $upstream_cache_status;
 

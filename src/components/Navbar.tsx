@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { BarChart3, Calculator, ChevronDown, ClipboardList, Code2, KeyRound, LogOut, Menu, Moon, Network, Sun, Video } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import Logo from "@/components/Logo";
@@ -31,7 +31,6 @@ function ThemeSwitch() {
 
 export default function Navbar() {
   const pathname = usePathname();
-  const router = useRouter();
   const { user, loading, signOut } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -52,7 +51,8 @@ export default function Navbar() {
   const handleSignOut = async () => {
     setProfileOpen(false);
     await signOut();
-    router.push("/login");
+    // A full load, so that nothing of this person stays in the memory of the page.
+    window.location.assign("/login");
   };
 
   return (
