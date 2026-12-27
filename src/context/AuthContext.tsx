@@ -1,5 +1,6 @@
 "use client";
 
+import { forgetInterviews } from "@/lib/client/browser-data";
 import { belongsTo } from "@/lib/client/data";
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -281,7 +282,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setSupabaseUser(null);
     setSession(null);
-    localStorage.removeItem("interviewx_auth_user");
+    forgetInterviews();
   };
 
   // Resume files are parsed and stored server-side; accept PDF and DOCX.

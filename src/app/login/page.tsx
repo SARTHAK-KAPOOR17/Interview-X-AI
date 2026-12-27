@@ -3,7 +3,6 @@
 import { Busy } from "@/components/ui/Skeleton";
 import React, { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { safeNextPath } from "@/lib/safe-next-path";
 import {
@@ -41,7 +40,6 @@ const oauthErrorMessages: Record<string, string> = {
 };
 
 export default function LoginPage() {
-  const router = useRouter();
   const { signIn, signInWithGoogle, isConfigured } = useAuth();
 
   const [email, setEmail] = useState("");
@@ -64,7 +62,8 @@ export default function LoginPage() {
     if (result.error) {
       setErrorMessage(result.error);
     } else {
-      router.push(getNextPath());
+      // A full load. The router may have prepared these pages while nobody was signed in, and would show the sign-in page again.
+      window.location.assign(getNextPath());
     }
   };
 

@@ -3,7 +3,7 @@ import { getSupabasePublicConfig, isSupabaseConfigured } from "@/lib/supabase/co
 
 export function createClient() {
   const { url, key } = getSupabasePublicConfig();
-  return createBrowserClient(url, key);
+  return createBrowserClient(url, key, { cookieOptions: { secure: typeof location !== "undefined" && location.protocol === "https:" } });
 }
 
 export { isSupabaseConfigured };

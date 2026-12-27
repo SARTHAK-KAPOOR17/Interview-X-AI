@@ -1,5 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { getSupabasePublicConfig, isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const isServerSupabaseConfigured = isSupabaseConfigured;
@@ -10,7 +10,10 @@ export async function createClient() {
   // as the signed-in user. Secret keys are reserved for server admin clients.
   const { url, key } = getSupabasePublicConfig();
 
+  // Behind Nginx or a host, only this header knows how the visitor connected.
+  const secure = (await headers()).get("x-forwarded-proto")?.split(",")[0].trim() === "https";
   return createServerClient(url, key, {
+    cookieOptions: { secure },
     cookies: {
       getAll() {
         return cookieStore.getAll();

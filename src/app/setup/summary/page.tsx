@@ -52,8 +52,6 @@ export default function InterviewSummaryPage() {
     try {
       const res = await fetch("/api/ai/test", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "gemini-3.8-flash" }),
       });
       const data = await res.json();
       setGeminiTestResult(data);

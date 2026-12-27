@@ -1,15 +1,10 @@
 {
   "src/app/api/ai/generate-introduction/route.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 2
+      "count": 1
     }
   },
   "src/app/api/ai/test/route.ts": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    }
-  },
-  "src/app/api/crisis/evaluate/route.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
     }

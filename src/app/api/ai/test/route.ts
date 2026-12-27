@@ -10,26 +10,14 @@ export async function POST(req: NextRequest) {
   // Every call costs Gemini quota, and this route works without an account.
   const tooMany = await limited("ai-test", addressOf(req), "Too many AI requests.");
   if (tooMany) return tooMany;
-  let requestedModel: string = GeminiService.PRIMARY_MODEL;
+  // The server chooses the model, so nobody can pick an expensive one.
+  const requestedModel: string = GeminiService.PRIMARY_MODEL;
 
   try {
-    let body: any = {};
-    try {
-      body = await req.json();
-    } catch {
-      // Body is optional
-    }
-
-    if (body.model) {
-      requestedModel = body.model;
-    }
-    const timeoutMs = typeof body.timeoutMs === "number" ? body.timeoutMs : 60000;
-    const allowFallback = body.allowFallback !== false;
-
     const result = await GeminiService.testConnectivity({
       model: requestedModel,
-      timeoutMs,
-      allowFallback,
+      timeoutMs: 30_000,
+      allowFallback: true,
     });
 
     return NextResponse.json({
