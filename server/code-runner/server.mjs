@@ -42,17 +42,18 @@ const LIMITS = 'ulimit -c 0; ulimit -t "$1"; ulimit -f 65536; ulimit -u 64; ulim
 
 function execute(user, group, cwd, command, { input = "", wallMs, cpuSeconds, memoryKb = 0 }) {
   return new Promise((resolve, reject) => {
-    const started = performance.now(), out = [], err = []; let size = 0, stopped = null;
+    const started = performance.now(), out = [], err = [], endings = []; let size = 0, stopped = null;
     const child = spawn("/bin/sh", ["-c", LIMITS, "sh", String(cpuSeconds), String(memoryKb), ...command], { cwd, uid: user, gid: group, env: { PATH: process.env.PATH, TMPDIR: cwd, LANG: "C.UTF-8" } });
-    const stop = (why) => { if (!stopped) { stopped = why; void endAll(user); } };
+    // A clean-up that is still on its way would hit the next program of this user, so all of them are awaited below.
+    const stop = (why) => { if (!stopped) { stopped = why; endings.push(endAll(user)); } };
     const timer = setTimeout(() => stop("time"), wallMs);
     const collect = (list) => (data) => { size += data.length; if (size > MAX_OUTPUT) stop("output"); else list.push(data); };
     child.stdout.on("data", collect(out)); child.stderr.on("data", collect(err));
     child.stdin.on("error", () => {}); // The program may end without reading its input.
     child.on("error", (error) => { clearTimeout(timer); reject(error); });
     let ms = 0;
-    child.on("exit", () => { ms = performance.now() - started; void endAll(user); });
-    child.on("close", (code, signal) => { clearTimeout(timer); resolve({ code, signal, ms, stopped, out: Buffer.concat(out).toString("utf8"), err: Buffer.concat(err).toString("utf8") }); });
+    child.on("exit", () => { ms = performance.now() - started; endings.push(endAll(user)); });
+    child.on("close", async (code, signal) => { clearTimeout(timer); await Promise.all(endings); resolve({ code, signal, ms, stopped, out: Buffer.concat(out).toString("utf8"), err: Buffer.concat(err).toString("utf8") }); });
     child.stdin.end(input);
   });
 }
@@ -90,8 +91,9 @@ async function judge({ language, source, input, cpuSeconds, wallSeconds }) {
     const run = await execute(user, build.group, build.dir, language.run, { input, wallMs: wallSeconds * 1000, cpuSeconds, memoryKb: language.memoryKb });
     const rest = { stdout: run.out, stderr: run.err.slice(0, 20_000) || null, time: (run.ms / 1000).toFixed(3) };
     if (run.stopped === "output") return answer(11, "Runtime Error (Output Limit)", { ...rest, stdout: null, message: "The program printed too much output." });
-    // 152 and 137 are how a shell reports a program that used up its processor time.
-    if (run.stopped === "time" || ["SIGXCPU", "SIGKILL"].includes(run.signal) || [137, 152].includes(run.code)) return answer(5, "Time Limit Exceeded", { ...rest, message: "The program ran for too long." });
+    // The system ends a program that used up its processor time, and also one that took too much memory.
+    if (run.signal === "SIGKILL" && !run.stopped && run.ms < cpuSeconds * 900) return answer(11, "Runtime Error (Memory)", { ...rest, message: "The program was stopped, most likely because it used too much memory." });
+    if (run.stopped === "time" || ["SIGXCPU", "SIGKILL"].includes(run.signal)) return answer(5, "Time Limit Exceeded", { ...rest, message: "The program ran for too long." });
     if (run.code !== 0) return answer(11, "Runtime Error (NZEC)", { ...rest, message: run.signal ? `The program crashed (${run.signal}).` : `The program crashed (exit code ${run.code}).` });
     return answer(3, "Accepted", rest);
   } finally { await endAll(user); giveBack(user); }
