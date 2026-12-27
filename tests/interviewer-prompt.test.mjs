@@ -42,3 +42,12 @@ test("a resume interview opens on the candidate's own work, using the full resum
   assert.match(prompt, /Resume: "Built CampusCart"/);
   assert.doesNotMatch(prompt, /yearsExperience/);
 });
+
+test("an interview for a job asks about what its advert asks for", () => {
+  const forJob = session({ interviewType: "resume" });
+  forJob.activePlan.job = { title: "Backend Engineer", company: "", requirements: [{ name: "Kafka", need: "must", verdict: "missing", advertQuote: "Kafka", resumeQuote: "", advice: "Learn it.", question: "What is a partition?" }] };
+  const text = buildInterviewerInstruction(forJob, 180);
+  assert.match(text, /# The job/);
+  assert.match(text, /"name":"Kafka","need":"must","resume":"missing"/);
+  assert.doesNotMatch(buildInterviewerInstruction(session(), 180), /# The job/);
+});

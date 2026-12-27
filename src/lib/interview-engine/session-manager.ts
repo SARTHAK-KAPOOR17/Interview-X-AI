@@ -185,6 +185,7 @@ function serializeSession(session: StoredSession): AuthoritativeInterviewSession
     ...session.activePlan,
     // The prepared questions stay on the server.
     research: undefined,
+    job: undefined,
     // The browser polls this state and has no use for the resume.
     planMetadata: { ...session.activePlan.planMetadata, candidateContext: undefined },
     rounds: session.activePlan.rounds.map((round) => ({
@@ -348,6 +349,7 @@ function withPrivatePlan(plan: InterviewPlan, full: InterviewPlan | null): Inter
   return {
     ...plan,
     ...(full.research ? { research: full.research } : {}),
+    ...(full.job ? { job: full.job } : {}),
     rounds: plan.rounds.map((round, index) => {
       const complete = full.rounds[index];
       if (!complete || complete.name !== round.name) return round;

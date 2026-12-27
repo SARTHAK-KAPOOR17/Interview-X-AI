@@ -1,5 +1,5 @@
 const MB = 1024 * 1024;
-const UPLOADS = new Set(["/api/resumes/upload", "/api/interview/resume/start"]);
+const UPLOADS = new Set(["/api/resumes/upload", "/api/interview/resume/start", "/api/job-match"]);
 const READS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /**

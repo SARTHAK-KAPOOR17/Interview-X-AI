@@ -21,6 +21,7 @@ InterviewX AI is a web app for practising technical interviews. A voice intervie
 | **Recruiter reading** | Before a resume interview, the AI reads the resume in the order a recruiter does, opens its GitHub and project links, and prepares questions and counter questions. The report shows which claims the links support. |
 | **Coding practice** | 2,000 problems across 34 topics with an in-browser editor. JavaScript, TypeScript and Python run in your browser; Java, C++ and C run on a locked code server. |
 | **Aptitude practice** | 10,463 questions in 89 topics, each with a worked answer, plus timed tests. |
+| **Practise for one job** | Paste a job advert. It is marked like with a highlighter: what your resume shows, what it shows in part and what is missing, with advice and a likely question for each. Then have the interview for that job. Every quote is checked against the advert and the resume. |
 | **Speaking analysis** | Each report shows how you spoke: your part of the conversation, the length of your answers and your filler words, with one piece of advice. The dashboard shows how that changed over your interviews. |
 | **Fast pages** | Pages share what they have loaded, so opening the reports from the dashboard needs no new request. Long lists draw only the rows near the screen, a short outage is tried again by itself, and going back returns to the same row. |
 | **Sticky notes** | A tear-off pad with interview tips, quick questions, jokes and a breathing exercise, and a board for your own notes. Findings from a report can be stuck on it. |
@@ -50,6 +51,10 @@ InterviewX AI is a web app for practising technical interviews. A voice intervie
 | The resume is read before the interview | Sticky notes on the dashboard |
 |---|---|
 | ![A resume being read in a recruiter's order while its GitHub link is opened](docs/screenshots/resume-reading.png) | ![A tear-off pad next to a board with three notes](docs/screenshots/sticky-notes.png) |
+
+| A job advert compared with a resume |
+|---|
+| ![The advert with highlighted requirements beside a list of what is missing, partly shown and shown](docs/screenshots/job-match.png) |
 
 | How you spoke, turn by turn |
 |---|

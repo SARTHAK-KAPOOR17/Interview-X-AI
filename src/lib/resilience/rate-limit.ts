@@ -15,6 +15,7 @@ export const LIMITS = {
   "interview-start": { limit: 6, seconds: 60 },
   "resume-upload": { limit: 6, seconds: 60 },
   "resume-research": { limit: 6, seconds: 60 },
+  "job-match": { limit: 6, seconds: 60 },
   "interview-plan": { limit: 20, seconds: 60 },
   "crisis-evaluate": { limit: 20, seconds: 60 },
   "ai-introduction": { limit: 10, seconds: 60 },

@@ -3,7 +3,8 @@
 import { Busy } from "@/components/ui/Skeleton";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BriefcaseBusiness, Check, FileText, Upload } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, BriefcaseBusiness, Check, FileText, Highlighter, Upload } from "lucide-react";
 import { AVAILABLE_ROLES, EXPERIENCE_LEVELS, INTERVIEW_DURATIONS, SALARY_PACKAGES } from "@/context/InterviewContext";
 import { useAuth } from "@/context/AuthContext";
 import { preloadInterviewerAvatar } from "@/components/avatar/avatar-assets";
@@ -100,6 +101,12 @@ export default function InterviewSetupPage() {
   return <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
     <div className="mx-auto mb-8 max-w-2xl text-center"><h1 className="mt-2 text-3xl font-bold tracking-tight text-ink sm:text-4xl">Start an interview</h1><p className="mt-3 text-base text-soft">Choose the practice that fits your preparation.</p></div>
     {error && <div role="alert" className="mx-auto mb-5 max-w-4xl rounded-lg border border-bad/40 bg-bad/12 px-4 py-3 text-sm text-bad">{error}</div>}
+
+    <Link href="/setup/job" className="sets-off group mb-5 flex items-center gap-4 rounded-2xl border border-line bg-panel p-5 shadow-sm hover:border-beam sm:px-7">
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-note-sun text-night"><Highlighter size={23} aria-hidden /></span>
+      <span className="min-w-0 flex-1"><span className="block text-xl font-semibold text-ink">Practise for one job</span><span className="mt-1 block text-sm text-soft">Paste a job advert, see what your resume lacks, and have the interview for it.</span></span>
+      <ArrowRight size={20} className="shrink-0 text-beam" aria-hidden />
+    </Link>
 
     <div className="grid items-stretch gap-5 lg:grid-cols-2">
       <section className="flex flex-col rounded-2xl border border-line bg-panel p-5 shadow-sm sm:p-7">

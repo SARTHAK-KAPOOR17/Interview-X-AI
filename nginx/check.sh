@@ -51,6 +51,7 @@ ok "3 MB is too large for the API" "$(status --data-binary "@3mb" "$base/api/cri
 has "that error is JSON" "$(cat "body")" '"error"'
 ok "a 5 MB resume reaches the app" "$(status -F "resume=@5mb;filename=cv.txt;type=text/plain" "$base/api/interview/resume/start")" 400
 ok "a 7 MB resume is refused" "$(status -F "resume=@7mb;filename=cv.pdf" "$base/api/interview/resume/start")" 413
+ok "a 5 MB resume reaches the job comparison" "$([ "$(status -F "resume=@5mb;filename=cv.txt;type=text/plain" "$base/api/job-match")" = 413 ] && echo refused || echo reached)" reached
 # The app allows 6 interview starts a minute for each address, and none of these fake addresses may count as a new visitor.
 codes=""
 for i in 1 2 3 4 5 6 7 8; do
