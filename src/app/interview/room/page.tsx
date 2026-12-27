@@ -12,11 +12,13 @@ import { AlertTriangle, Camera, CameraOff, Check, Mic, MicOff, PhoneOff } from "
 import { CodingInterviewWorkspace, type CodingRoundReturn } from "@/app/interview/coding/page";
 import { codingContinuationInstruction, isCodingRound, shouldAutoOpenCodingWorkspace } from "@/lib/coding/round-transition";
 import { remainingInterviewSeconds } from "@/lib/planning/section-schedule";
+import ResumeReading from "@/components/interview/ResumeReading";
 import SystemDesignBoard from "@/components/interview/SystemDesignBoard";
 import EnvironmentMonitor from "@/components/monitoring/EnvironmentMonitor";
 
 type SessionSnapshot = {
   sessionId: string;
+  interviewType?: "resume" | "role";
   status: "waiting" | "greeting" | "in_progress" | "concluding" | "completed";
   startedAt: number;
   serverNow?: number;
@@ -66,6 +68,8 @@ export default function VideoInterviewRoomPage() {
   const [cameraEnabled, setCameraEnabled] = useState(true);
   const [monitorWarning, setMonitorWarning] = useState("");
   const [startingInterview, setStartingInterview] = useState(false);
+  const [isResume, setIsResume] = useState(false);
+  const [resumeRead, setResumeRead] = useState(false);
 
   const candidateVideoRef = useRef<HTMLVideoElement | null>(null);
   const candidateStreamRef = useRef<MediaStream | null>(null);
@@ -94,7 +98,7 @@ export default function VideoInterviewRoomPage() {
     roleTitle: sessionPlan?.planMetadata.roleName || selectedRole.title,
     experienceLevel: sessionPlan?.planMetadata.experienceLevel || selectedExperience.title,
     durationMinutes: sessionPlan?.totalDuration || selectedDuration.minutes,
-    interviewType: resume.fileName ? "resume" : "role",
+    interviewType: isResume ? "resume" : "role",
     voiceName: "Aoede",
     currentRoundIndex: activeRoundIndex,
     currentRoundName: activeRound?.name,
@@ -232,6 +236,7 @@ export default function VideoInterviewRoomPage() {
             setSessionId(session.sessionId);
             setSessionToken(savedToken);
             setSessionPlan(session.activePlan);
+            setIsResume(session.interviewType === "resume");
             setCurrentRoundIndex(session.currentRoundIndex || 0);
             setCurrentQuestionIndex(session.currentQuestionIndex ?? 0);
             setAskedQuestionTexts(session.askedQuestionTexts || []);
@@ -283,6 +288,7 @@ export default function VideoInterviewRoomPage() {
         setSessionId(session.sessionId);
         setSessionToken(data.sessionToken);
         setSessionPlan(session.activePlan);
+        setIsResume(session.interviewType === "resume");
         setCurrentRoundIndex(session.currentRoundIndex || 0);
         setCurrentQuestionIndex(session.currentQuestionIndex ?? 0);
         setAskedQuestionTexts(session.askedQuestionTexts || []);
@@ -588,6 +594,7 @@ export default function VideoInterviewRoomPage() {
   const rounds = sessionPlan?.rounds || [];
   const started = sessionStatus === "in_progress" || sessionStatus === "concluding" || sessionStatus === "completed";
   const canStart = gemini.voiceState === "disconnected" || gemini.voiceState === "error";
+  const readingResume = Boolean(isResume && sessionId && sessionToken) && !started && !resumeRead;
   const lowTime = sessionStatus === "in_progress" && remainingSeconds < 180;
   const isSystemDesign = sessionPlan?.planMetadata.interviewMode === "system-design";
   const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-beam";
@@ -628,6 +635,7 @@ export default function VideoInterviewRoomPage() {
             </div>
           </div>
 
+          {isResume && sessionId && sessionToken && sessionStatus === "waiting" && <ResumeReading sessionId={sessionId} sessionToken={sessionToken} onDone={() => setResumeRead(true)} />}
           {started && <div className="shrink-0 rounded-xl border border-line bg-raised px-5 py-4" aria-live="polite"><p className="max-h-28 min-h-14 max-w-[80ch] overflow-y-auto text-lg leading-7 text-ink">{latestQuestion || <span className="text-faint">The interviewer&apos;s question appears here.</span>}</p></div>}
 
           <div className="flex shrink-0 flex-wrap items-center justify-center gap-3 pb-1">
@@ -657,7 +665,8 @@ export default function VideoInterviewRoomPage() {
         </aside> : <aside className="self-start rounded-xl border border-line bg-raised p-5 lg:max-h-full lg:overflow-y-auto">
           <h2 className="text-lg font-semibold text-ink">Before you start</h2>
           <ul className="mt-3 space-y-2.5 text-sm leading-6 text-soft">{["Sit alone in a quiet, well-lit place, facing the camera.", "Use headphones if you can, and speak in English.", "Answer aloud. You can interrupt or ask for a question again.", "Questions get harder when you answer well and easier when you struggle."].map((line) => <li key={line} className="flex gap-2.5"><Check size={16} className="mt-1 shrink-0 text-good" />{line}</li>)}</ul>
-          <button type="button" onClick={() => void startGeminiInterview()} disabled={startingInterview || sessionStatus !== "waiting"} className={`mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-lamp px-4 font-semibold text-night hover:bg-lamp-bright disabled:opacity-60 ${focusRing}`}>{(startingInterview || sessionStatus === "initializing") && <Busy />}{sessionStatus === "initializing" ? "Preparing your interview" : startingInterview ? "Connecting" : "Start the interview"}</button>
+          <button type="button" onClick={() => void startGeminiInterview()} disabled={startingInterview || readingResume || sessionStatus !== "waiting"} className={`mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-lamp px-4 font-semibold text-night hover:bg-lamp-bright disabled:opacity-60 ${focusRing}`}>{(startingInterview || readingResume || sessionStatus === "initializing") && <Busy />}{sessionStatus === "initializing" ? "Preparing your interview" : readingResume ? "Reading your resume" : startingInterview ? "Connecting" : "Start the interview"}</button>
+          {readingResume && sessionStatus === "waiting" && <button type="button" onClick={() => setResumeRead(true)} className={`mt-1 h-10 w-full rounded-lg text-sm font-medium text-soft hover:text-ink ${focusRing}`}>Start without waiting</button>}
           <p className="mt-3 text-xs leading-5 text-faint">Starting turns on camera monitoring. It checks on this device that your face is visible, that you are alone and that you face the camera, and it counts how often you leave the tab. Video is not recorded or uploaded, and the checks do not change your score. The MediaPipe library that runs them may send usage metrics to Google.</p>
           {rounds.length > 0 && <><h3 className="mt-6 text-sm font-semibold text-ink">What to expect</h3><ol className="mt-2 divide-y divide-line text-sm">{rounds.map((round) => <li key={round.id} className="flex justify-between gap-3 py-2"><span className="text-ink">{round.name}</span><span className="shrink-0 tabular-nums text-faint">{round.duration} min</span></li>)}</ol></>}
         </aside>}

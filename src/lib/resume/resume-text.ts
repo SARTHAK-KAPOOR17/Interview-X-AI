@@ -82,6 +82,18 @@ export async function extractResumeText(mimeType: string, bytes: Buffer): Promis
   }
 }
 
+/** The addresses behind the clickable words of a resume, such as a "Live demo" link. */
+export async function extractResumeLinks(mimeType: string, bytes: Buffer): Promise<string[]> {
+  try {
+    if (mimeType === "application/pdf") {
+      const { extractLinks } = await import("unpdf");
+      return (await extractLinks(new Uint8Array(bytes))).links.flat().slice(0, 60);
+    }
+    const relations = extractZipEntry(bytes, "word/_rels/document.xml.rels").toString("utf8");
+    return [...relations.matchAll(/<Relationship\b[^>]*>/g)].flatMap(([tag]) => /TargetMode="External"/.test(tag) ? [tag.match(/Target="([^"]+)"/)?.[1].replace(/&amp;/g, "&") || ""] : []).filter(Boolean).slice(0, 60);
+  } catch { return []; }
+}
+
 /** Contact details are not needed to run an interview, so they are not stored with it. */
 export function removeContactDetails(text: string) {
   return text

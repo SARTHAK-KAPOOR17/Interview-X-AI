@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Download, FileText, Printer, RefreshCw } from "lucide-react";
 import AnswerTimeline from "@/components/interview/AnswerTimeline";
+import RecruiterReview from "@/components/reports/RecruiterReview";
 import type { InterviewReportRecord } from "@/lib/reports/report-data";
 
 type CodingQuestionReport = {
@@ -126,6 +127,7 @@ function IndividualReportContent() {
     <section className="mt-5 rounded-2xl border border-beam/40 bg-glow p-6 sm:p-8"><p className="text-sm font-semibold text-beam">Overall score</p><div className="mt-1 flex flex-wrap items-baseline gap-2"><strong className={`font-bold tracking-tight text-ink ${report.overallScore === null ? "text-3xl" : "text-5xl"}`}>{report.overallScore === null ? "Not scored" : report.overallScore}</strong>{report.overallScore !== null && <span className="text-lg text-soft">/ 100</span>}</div><p className="mt-2 text-sm text-soft">{report.readinessAssessment}</p>{report.overallScore === null && <p className="mt-2 text-sm text-soft">Either there were too few answers, or scoring did not finish. Reload this page to try scoring again.</p>}</section>
 
     <AnswerTimeline report={report} />
+    {report.resumeReview && <RecruiterReview review={report.resumeReview} />}
 
 {report.categories.length > 0 && <section className="mt-5 rounded-2xl border border-line bg-panel p-5 shadow-sm sm:p-6"><h2 className="text-lg font-semibold text-ink">Category scores</h2><div className="mt-5 grid gap-5 sm:grid-cols-2">{report.categories.map((category) => <div key={category.name}><div className="mb-2 flex items-center justify-between gap-3 text-sm"><span className="font-medium text-soft">{category.name}</span><span className="font-semibold tabular-nums text-ink">{category.score === null ? "Not scored" : `${category.score} / 100`}</span></div><div className="h-2 overflow-hidden rounded-full bg-raised"><div className="h-full rounded-full bg-beam" style={{ width: `${category.score ?? 0}%` }} /></div>{category.evidence.length > 0 && <p className="mt-2 text-xs leading-5 text-faint">Evidence: {category.evidence.join("; ")}</p>}</div>)}</div></section>}
 

@@ -18,6 +18,7 @@ InterviewX AI is a web app for practising technical interviews. A voice intervie
 |---|---|
 | **Voice interview** | A live spoken interview through Gemini Live, with captions and an on-screen interviewer. Difficulty follows your answers. Sessions last 20 to 60 minutes and can be resumed after a refresh. |
 | **Resume or role based** | Upload a PDF or DOCX resume, or choose from 10 engineering roles. |
+| **Recruiter reading** | Before a resume interview, the AI reads the resume in the order a recruiter does, opens its GitHub and project links, and prepares questions and counter questions. The report shows which claims the links support. |
 | **Coding practice** | 2,000 problems across 34 topics with an in-browser editor. JavaScript, TypeScript and Python run in your browser; Java, C++ and C run on a locked code server. |
 | **Aptitude practice** | 10,463 questions in 89 topics, each with a worked answer, plus timed tests. |
 | **Light and dark** | White by default, with a dark theme one tap away. Text contrast is tested in both, and the app works by keyboard and with reduced motion. |
@@ -42,6 +43,10 @@ InterviewX AI is a web app for practising technical interviews. A voice intervie
 | System design | Resume truth map (sample data) |
 |---|---|
 | ![System design interview setup](docs/screenshots/system-design.png) | ![Resume claims matched to interview evidence](docs/screenshots/resume-truth-map.png) |
+
+| The resume is read before the interview |
+|---|
+| ![A resume being read in a recruiter's order while its GitHub link is opened](docs/screenshots/resume-reading.png) |
 
 ## Architecture
 
@@ -113,6 +118,32 @@ sequenceDiagram
     B->>S: POST /api/interview/end
     S-->>B: Interview finished, report available
 ```
+
+### How a resume is checked
+
+Retrieval-augmented generation (RAG) keeps the questions tied to what the candidate really wrote and built.
+
+```mermaid
+flowchart LR
+    R["Resume, contact details removed"] --> L["Find links"]
+    L --> V["Safe visitor: public addresses only"]
+    V --> GH["GitHub: readme, facts, key files"]
+    V --> W["Project page"]
+    R --> P["Passages, each with its source"]
+    GH --> P
+    W --> P
+    P --> Q["Gemini writes claims, questions and counter questions"]
+    Q --> C["Check: every quote must exist in its source"]
+    C --> DB[("Private plan, server only")]
+    P --> DB
+    DB --> A["After each answer: search by words and meaning"]
+    A --> I["Interviewer asks the counter question"]
+```
+
+- **Order of reading:** name, current job, its dates, the job before, education, skills, projects.
+- **Verdicts:** shown, partly shown, not found, or only in the resume. A finding without a true quote is thrown away.
+- **Safety:** links are written by strangers, so private and cloud addresses are refused after the name lookup and after every redirect. Text on a page is never treated as an instruction.
+- **Time:** a repository takes about 3 seconds and the questions about 7. The candidate can start without waiting.
 
 ### How code is run
 
@@ -273,6 +304,7 @@ Fill in `.env.local` to turn on the remaining features.
 | Variable | Needed for |
 |---|---|
 | `GEMINI_API_KEY` | Voice interviews, resume parsing and AI evaluation |
+| `GITHUB_TOKEN` (optional, server only) | Opening more than about 15 repositories an hour. A token without any permission is enough |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Sign-in and saved progress |
 | `SUPABASE_SECRET_KEY` (server only) | Interview sessions that survive a restart, and shared rate limits |
 | `JUDGE0_API_URL`, `JUDGE0_API_KEY` | Running Java, C++ and C. `http://localhost:2358` for the code runner below, or a Judge0 server |
