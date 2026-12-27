@@ -7,21 +7,19 @@ import Image from "next/image";
 export type AvatarState = "disconnected" | "connecting" | "listening" | "thinking" | "speaking" | "interrupted" | "paused" | "reconnecting" | "completed" | "error";
 
 export interface AiInterviewAvatarProps {
-  panelistName: string;
-  panelistRole: string;
+  name: string;
+  role: string;
   state: AvatarState;
   accentColor?: string;
-  avatarPersona?: "elena" | "marcus" | "sarah";
   imageSrc?: string;
   audioLevel?: number;
 }
 
 export default function AiInterviewAvatar({
-  panelistName,
-  panelistRole,
+  name,
+  role,
   state,
   accentColor = "#06b6d4",
-  avatarPersona = "elena",
   imageSrc,
   audioLevel = 0,
 }: AiInterviewAvatarProps) {
@@ -39,38 +37,19 @@ export default function AiInterviewAvatar({
     return () => clearInterval(blinkInterval);
   }, []);
 
-  const personaConfig = {
-    elena: {
-      hairColor: "#1e293b",
-      suitColor: "#0f172a",
-      accentGrad: "from-cyan-500/20 to-blue-600/30",
-      eyeColor: "#38bdf8",
-      skinTone: "#f1d4be",
-      title: "Dr. Elena Vance (System Architect)",
-    },
-    marcus: {
-      hairColor: "#0f172a",
-      suitColor: "#1e1b4b",
-      accentGrad: "from-blue-500/20 to-indigo-600/30",
-      eyeColor: "#60a5fa",
-      skinTone: "#d6a987",
-      title: "Marcus Chen (VP of Engineering)",
-    },
-    sarah: {
-      hairColor: "#475569",
-      suitColor: "#2e1065",
-      accentGrad: "from-purple-500/20 to-violet-600/30",
-      eyeColor: "#c084fc",
-      skinTone: "#fde2d0",
-      title: "Sarah Jenkins (Leadership Assessor)",
-    },
-  }[avatarPersona];
+  const look = {
+    hairColor: "#1e293b",
+    suitColor: "#0f172a",
+    accentGrad: "from-cyan-500/20 to-blue-600/30",
+    eyeColor: "#38bdf8",
+    skinTone: "#f1d4be",
+  };
 
   return (
     <div className="relative w-full h-full flex flex-col items-center justify-center select-none overflow-hidden">
       {/* Background Ambience / Glow */}
       <div
-        className={`absolute inset-0 bg-gradient-to-b ${personaConfig.accentGrad} opacity-30 transition-opacity duration-500 pointer-events-none`}
+        className={`absolute inset-0 bg-gradient-to-b ${look.accentGrad} opacity-30 transition-opacity duration-500 pointer-events-none`}
       />
 
       {/* Interview state and local avatar modality label */}
@@ -137,7 +116,7 @@ export default function AiInterviewAvatar({
         />
 
         {/* Detailed Human-Like Vector Facial Structure */}
-        {imageSrc ? <Image src={imageSrc} alt={`${panelistName}, AI interviewer avatar`} fill sizes="320px" unoptimized className="relative z-10 rounded-full object-cover" /> : <svg
+        {imageSrc ? <Image src={imageSrc} alt={`${name}, AI interviewer avatar`} fill sizes="320px" unoptimized className="relative z-10 rounded-full object-cover" /> : <svg
           viewBox="0 0 200 220"
           className="w-full h-full drop-shadow-2xl"
           xmlns="http://www.w3.org/2000/svg"
@@ -145,16 +124,16 @@ export default function AiInterviewAvatar({
           <defs>
             <radialGradient id="faceGrad" cx="50%" cy="40%" r="55%">
               <stop offset="0%" stopColor="#fae5d3" />
-              <stop offset="85%" stopColor={personaConfig.skinTone} />
+              <stop offset="85%" stopColor={look.skinTone} />
               <stop offset="100%" stopColor="#c59b7d" />
             </radialGradient>
             <linearGradient id="suitGrad" x1="0%" y1="0%" x2="0%" y2="100%">
               <stop offset="0%" stopColor="#1e293b" />
-              <stop offset="100%" stopColor={personaConfig.suitColor} />
+              <stop offset="100%" stopColor={look.suitColor} />
             </linearGradient>
             <linearGradient id="hairGrad" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#334155" />
-              <stop offset="100%" stopColor={personaConfig.hairColor} />
+              <stop offset="100%" stopColor={look.hairColor} />
             </linearGradient>
           </defs>
 
@@ -170,7 +149,7 @@ export default function AiInterviewAvatar({
           <line x1="100" y1="165" x2="100" y2="220" stroke={accentColor} strokeWidth="1.5" />
 
           {/* Neck */}
-          <rect x="85" y="125" width="30" height="30" rx="6" fill={personaConfig.skinTone} />
+          <rect x="85" y="125" width="30" height="30" rx="6" fill={look.skinTone} />
 
           {/* Hair Background (Back of Head) */}
           <ellipse cx="100" cy="85" rx="54" ry="60" fill="url(#hairGrad)" />
@@ -182,8 +161,8 @@ export default function AiInterviewAvatar({
           />
 
           {/* Ears */}
-          <ellipse cx="56" cy="88" rx="6" ry="11" fill={personaConfig.skinTone} />
-          <ellipse cx="144" cy="88" rx="6" ry="11" fill={personaConfig.skinTone} />
+          <ellipse cx="56" cy="88" rx="6" ry="11" fill={look.skinTone} />
+          <ellipse cx="144" cy="88" rx="6" ry="11" fill={look.skinTone} />
 
           {/* Hair Styling Top & Sides */}
           <path
@@ -217,13 +196,13 @@ export default function AiInterviewAvatar({
             <>
               {/* Left Eye */}
               <ellipse cx="80" cy="77" rx="8" ry="5.5" fill="#ffffff" />
-              <circle cx="80" cy="77" r="4.2" fill={personaConfig.eyeColor} />
+              <circle cx="80" cy="77" r="4.2" fill={look.eyeColor} />
               <circle cx="80" cy="77" r="2.2" fill="#090d16" />
               <circle cx="82" cy="75.5" r="1.2" fill="#ffffff" />
 
               {/* Right Eye */}
               <ellipse cx="120" cy="77" rx="8" ry="5.5" fill="#ffffff" />
-              <circle cx="120" cy="77" r="4.2" fill={personaConfig.eyeColor} />
+              <circle cx="120" cy="77" r="4.2" fill={look.eyeColor} />
               <circle cx="120" cy="77" r="2.2" fill="#090d16" />
               <circle cx="122" cy="75.5" r="1.2" fill="#ffffff" />
             </>
@@ -269,8 +248,8 @@ export default function AiInterviewAvatar({
 
       {/* Avatar Caption Info */}
       <div className="text-center z-10 mt-2 space-y-0.5">
-        <div className="text-sm font-bold text-white tracking-wide">{panelistName}</div>
-        <div className="text-[11px] font-mono text-cyan-400">{panelistRole}</div>
+        <div className="text-sm font-bold text-white tracking-wide">{name}</div>
+        <div className="text-[11px] font-mono text-cyan-400">{role}</div>
       </div>
     </div>
   );

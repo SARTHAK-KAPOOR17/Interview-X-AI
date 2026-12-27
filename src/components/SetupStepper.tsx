@@ -11,7 +11,7 @@ const STEPS = [
   { id: 3, name: "Experience", path: "/setup/experience", icon: Zap },
   { id: 4, name: "Salary & Stakes", path: "/setup/package", icon: DollarSign },
   { id: 5, name: "Duration", path: "/setup/duration", icon: Clock },
-  { id: 6, name: "Pre-Flight", path: "/setup/summary", icon: Layers },
+  { id: 6, name: "Review", path: "/setup/summary", icon: Layers },
 ];
 
 export default function SetupStepper() {

@@ -33,7 +33,7 @@ export default function DurationSelectionPage() {
           <Badge variant="cyanOnLight">STEP 5 OF 6: FORMAT & PACING</Badge>
           <h1 className="text-3xl font-extrabold text-slate-900">Interview Duration & Simulation Scope</h1>
           <p className="text-sm text-slate-600 max-w-2xl mx-auto">
-            Select the time commitment. From a rapid 15-minute diagnostic sprint to a full 60-minute executive crucible with multi-stage failure recovery.
+            Choose how long you want to practise, from 20 to 60 minutes.
           </p>
         </div>
 
@@ -109,7 +109,7 @@ export default function DurationSelectionPage() {
           </Link>
           <Link href="/setup/summary">
             <Button variant="gradient" size="md" className="px-6">
-              Next: Pre-Flight Summary
+              Next: Review
               <ArrowRight className="w-4 h-4 ml-1.5" />
             </Button>
           </Link>

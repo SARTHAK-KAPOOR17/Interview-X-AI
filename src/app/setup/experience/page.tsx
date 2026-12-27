@@ -6,18 +6,12 @@ import { useRouter } from "next/navigation";
 import { useInterview, EXPERIENCE_LEVELS, ExperienceLevel } from "@/context/InterviewContext";
 import SetupStepper from "@/components/SetupStepper";
 import {
-  Zap,
   CheckCircle2,
   ArrowRight,
   ArrowLeft,
-  Shield,
-  Activity,
-  Sliders,
-  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
 
 export default function ExperienceLevelPage() {
   const router = useRouter();
@@ -91,59 +85,9 @@ export default function ExperienceLevelPage() {
           })}
         </div>
 
-        {/* Dynamic Simulation Scrutiny Impact Card */}
-        <Card className="border-cyan-500/30 bg-gradient-to-br from-slate-950 via-[#0a1024] to-slate-950">
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2 text-white">
-              <Sliders className="w-4 h-4 text-cyan-400" />
-              Dynamic Panel Scrutiny Profile: {selectedExperience.title}
-            </CardTitle>
-            <CardDescription>
-              How our AI interview agents adjust their questioning behavior:
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-            <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
-              <span className="text-slate-400 font-mono text-[10px]">PROBING RIGOR</span>
-              <div className="text-sm font-bold text-cyan-300">
-                {selectedExperience.id === "executive"
-                  ? "Maximum Adversarial"
-                  : selectedExperience.id === "staff"
-                  ? "High-Frequency Probe"
-                  : "Standard Calibrated"}
-              </div>
-              <p className="text-slate-400 text-[11px]">
-                Agents drill into failure modes, network timeouts, and thread safety.
-              </p>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
-              <span className="text-slate-400 font-mono text-[10px]">P0 CRISIS TIMEOUT</span>
-              <div className="text-sm font-bold text-rose-400">
-                {selectedExperience.id === "executive"
-                  ? "60 Seconds SLA"
-                  : selectedExperience.id === "staff"
-                  ? "90 Seconds SLA"
-                  : "180 Seconds SLA"}
-              </div>
-              <p className="text-slate-400 text-[11px]">
-                Countdown duration to identify root cause during live production outage.
-              </p>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
-              <span className="text-slate-400 font-mono text-[10px]">TRUTH MAP PENALTY</span>
-              <div className="text-sm font-bold text-violet-300">
-                {selectedExperience.id === "staff" || selectedExperience.id === "executive"
-                  ? "Severe (Zero Ambiguity)"
-                  : "Moderate (Formative)"}
-              </div>
-              <p className="text-slate-400 text-[11px]">
-                Heavily flags discrepancies between CV claims and live explanations.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+        <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-700">
+          More experience starts you with harder questions. After that, good answers raise the level and weak ones lower it.
+        </p>
 
         {/* Navigation Buttons */}
         <div className="flex items-center justify-between pt-6 border-t border-slate-300">

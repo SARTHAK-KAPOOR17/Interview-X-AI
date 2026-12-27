@@ -498,7 +498,7 @@ export class InterviewSessionManager {
       evaluationEvidence: [], evaluationAttempted: false, answerNotes: [],
       startLevel: startingLevel({
         experienceLevel: input.experienceLevel,
-        years: input.interviewType === "resume" ? input.plan.planMetadata.candidateContext?.yearsExperience : undefined,
+        years: input.interviewType === "resume" ? input.plan.planMetadata.candidateContext?.yearsExperience || undefined : undefined,
         salaryBand: input.plan.planMetadata.salaryBand,
         difficulty: input.plan.planMetadata.difficulty,
       }),
