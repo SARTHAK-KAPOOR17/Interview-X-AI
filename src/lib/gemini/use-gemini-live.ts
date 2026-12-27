@@ -105,6 +105,7 @@ export function useGeminiLive(config: LiveVoiceConfig) {
   const pendingSectionInstructionRef = useRef(false);
   const thinkingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const answerNotesRef = useRef<AnswerNote[]>([]);
+  const usedProbesRef = useRef<string[]>([]);
   const startLevelRef = useRef(2);
   const gradingRef = useRef(false);
   /** Stage the interviewer was last told about. */
@@ -165,8 +166,26 @@ export function useGeminiLive(config: LiveVoiceConfig) {
     }).catch(() => setConnectionError("Live transcript could not be saved. Keep this tab open and retry before ending the interview."));
   }, []);
 
-  /** Answer the interviewer's private grade at once, and save it in the background. */
-  const gradeAnswer = useCallback((args: unknown): Record<string, unknown> => {
+  /** What the candidate's own links show about an answer. The conversation waits about a second at most. */
+  const lookUp = useCallback(async (answer: { skill: string; score: number; evidence: string; gap: string }, said: string): Promise<Record<string, unknown>> => {
+    const { sessionId, sessionToken } = configRef.current;
+    if (!sessionId || !sessionToken) return {};
+    try {
+      const response = await fetch("/api/interview/session/evidence", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` },
+        body: JSON.stringify({ sessionId, topic: `${answer.skill}. ${answer.evidence} ${said}`.slice(0, 1_200), score: answer.score, gap: answer.gap, used: usedProbesRef.current }),
+        signal: AbortSignal.timeout(1_200),
+      });
+      if (!response.ok) return {};
+      const { probe, evidence } = await response.json() as { probe: { id: string; claim: string; finding: string; counterQuestion: string } | null; evidence: Array<{ source: string; text: string }> };
+      if (probe) usedProbesRef.current = [...usedProbesRef.current, probe.id];
+      return { ...(probe ? { counter_question: probe.counterQuestion, about_claim: probe.claim } : {}), ...(evidence.length ? { what_you_saw: evidence } : {}) };
+    } catch { return {}; }
+  }, []);
+
+  /** Answer the interviewer's private grade, and save it in the background. */
+  const gradeAnswer = useCallback(async (args: unknown): Promise<Record<string, unknown>> => {
     const { sessionId, sessionToken, stages, deadlineAt } = configRef.current;
     const answer = readAnswer(args);
     if (!stages?.length) return { advice: "Continue with the next question." };
@@ -190,8 +209,10 @@ export function useGeminiLive(config: LiveVoiceConfig) {
         if (!response.ok) console.warn("[interview] An answer note could not be saved", response.status);
       }).catch(() => console.warn("[interview] An answer note could not be saved"));
     }
-    return step;
-  }, []);
+    // A new stage starts with a new topic, and behaviour is not found in a repository.
+    const technical = answer && answer.area !== "Behavioural" && observedStageRef.current === stageNow && stageNow < stages.length - 1;
+    return technical && configRef.current.interviewType === "resume" ? { ...step, ...await lookUp(answer, inputTextRef.current) } : step;
+  }, [lookUp]);
 
   const addTranscript = useCallback((speaker: LiveVoiceMessage["speaker"], text: string) => {
     const cleanText = text.trim();
@@ -271,12 +292,13 @@ export function useGeminiLive(config: LiveVoiceConfig) {
               clearThinkingTimer();
               gradingRef.current = true;
               setVoiceState("thinking");
-              try {
-                sessionRef.current?.sendToolResponse({ functionResponses: calls.map((call) => ({ id: call.id, name: call.name || RECORD_ANSWER, response: call.name === RECORD_ANSWER ? gradeAnswer(call.args) : { error: "Unknown function." } })) });
-              } catch {
+              void Promise.all(calls.map(async (call) => ({ id: call.id, name: call.name || RECORD_ANSWER, response: call.name === RECORD_ANSWER ? await gradeAnswer(call.args) : { error: "Unknown function." } }))).then((functionResponses) => {
+                if (generationRef.current === myGeneration) sessionRef.current?.sendToolResponse({ functionResponses });
+              }).catch(() => {
+                if (generationRef.current !== myGeneration) return;
                 setConnectionError("The interviewer lost its place. Reconnect to continue.");
                 setVoiceState("error");
-              }
+              });
             }
             if (message.setupComplete) {
               setTimeout(() => {

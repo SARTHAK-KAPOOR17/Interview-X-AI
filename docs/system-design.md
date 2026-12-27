@@ -6,6 +6,8 @@ How InterviewX AI stays correct and available when it runs on several servers an
 |---|---|---|
 | Several servers, one interview | The database is the source of truth. Each save checks that nobody else saved first (optimistic concurrency, with `updated_at` as the version). An expiring lock in the database allows one action at a time. | `src/lib/interview-engine/session-manager.ts` |
 | Private data | Rubrics and expected answers are in `interview_session_private`, which only the server can read. | same |
+| Links written by strangers | Only public addresses are opened. The check runs on the address that is really connected to, so a changed DNS answer or a redirect cannot get around it. | `src/lib/research/visit.ts` |
+| Invented findings | Each finding of the AI must quote its source word for word, or it is dropped. | `src/lib/research/review.ts` |
 | Abuse and cost | Rate limits are counted in Postgres and shared by all servers. If the database fails, each server limits by itself. | `src/lib/resilience/rate-limit.ts` |
 | A service that keeps failing | A circuit breaker pauses calls to Judge0 or a Gemini model for a minute and uses the backup. | `src/lib/resilience/circuit-breaker.ts` |
 | Traffic peaks | A bulkhead runs 16 Judge0 cases at once per server. Others wait in a short line, then get a "busy" message. | `src/lib/resilience/bulkhead.ts` |

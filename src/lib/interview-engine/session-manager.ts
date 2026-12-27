@@ -1,6 +1,8 @@
 import "server-only";
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { circuit } from "@/lib/resilience/circuit-breaker";
+import { publicReview } from "@/lib/research/review";
+import type { ResumeResearch } from "@/lib/research/types";
 import { GeminiService } from "@/lib/gemini";
 import { readAnswer, readScore, startingLevel, type AnswerNote } from "@/lib/interview-engine/adaptive";
 import type { InterviewPlan, InterviewRoundPlan, PlanQuestion } from "@/lib/planning/planner-engine";
@@ -181,6 +183,8 @@ function serializeSession(session: StoredSession): AuthoritativeInterviewSession
   delete publicSession.answerNotes;
   publicSession.activePlan = {
     ...session.activePlan,
+    // The prepared questions stay on the server.
+    research: undefined,
     // The browser polls this state and has no use for the resume.
     planMetadata: { ...session.activePlan.planMetadata, candidateContext: undefined },
     rounds: session.activePlan.rounds.map((round) => ({
@@ -302,7 +306,7 @@ async function writeSession(session: StoredSession, onlyIfUnlocked: boolean) {
     token_hash: session.tokenHash,
     status: session.status,
     started_at: new Date(session.startedAt || Date.now()).toISOString(),
-    session_state: { ...publicSession, answerNotes: session.answerNotes || [], activePlan: { ...publicSession.activePlan, planMetadata: session.activePlan.planMetadata } },
+    session_state: { ...publicSession, answerNotes: session.answerNotes || [], ...(session.status === "completed" && session.activePlan.research?.status === "ready" ? { resumeReview: publicReview(session.activePlan.research) } : {}), activePlan: { ...publicSession.activePlan, planMetadata: session.activePlan.planMetadata } },
     updated_at: version,
   };
   const table = createAdminClient().from("interview_engine_sessions");
@@ -343,6 +347,7 @@ function withPrivatePlan(plan: InterviewPlan, full: InterviewPlan | null): Inter
   if (!Array.isArray(full?.rounds)) return plan;
   return {
     ...plan,
+    ...(full.research ? { research: full.research } : {}),
     rounds: plan.rounds.map((round, index) => {
       const complete = full.rounds[index];
       if (!complete || complete.name !== round.name) return round;
@@ -1021,6 +1026,12 @@ Conversation: ${JSON.stringify(conversation)}`;
         recommendedPractice: sanitizeLine(item.recommendedPractice, 320, ""),
       }];
     }).slice(0, 12);
+  }
+
+  /** Keeps what was found in the resume and its links. */
+  static async saveResearch(sessionId: string, token: string, research: ResumeResearch): Promise<void> {
+    const session = await this.getStoredAuthorized(sessionId, token);
+    await this.withLock(session, async () => { session.activePlan.research = research; await persist(session); });
   }
 
   /** Keep the interviewer's grade of one answer for the report and for reconnects. */

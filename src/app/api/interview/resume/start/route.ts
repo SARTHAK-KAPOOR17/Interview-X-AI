@@ -5,8 +5,9 @@ import { GeminiService } from "@/lib/gemini";
 import { createClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
 import { limited } from "@/lib/resilience/rate-limit";
 import { parseResume, resumeMimeType, type ParsedResume } from "@/lib/resume/resume-parser";
-import { extractResumeText, readResumeFacts, removeContactDetails } from "@/lib/resume/resume-text";
+import { extractResumeLinks, extractResumeText, readResumeFacts, removeContactDetails } from "@/lib/resume/resume-text";
 import { persistResumeUpload } from "@/lib/resume/persist-upload";
+import { readLinks } from "@/lib/research/links";
 
 const allowedDurations = [20, 30, 40, 45, 50, 60];
 
@@ -43,7 +44,7 @@ export async function POST(request: NextRequest) {
     if (supabaseConfigured && !user) return NextResponse.json({ error: "Sign in before starting a resume-based interview." }, { status: 401 });
     const tooMany = user ? await limited("interview-start", user.id, "Too many interview starts.") : null;
     if (tooMany) return tooMany;
-    const resumeText = await reading;
+    const [resumeText, hiddenLinks] = await Promise.all([reading, extractResumeLinks(mimeType, bytes)]);
     // The live interviewer reads the resume itself. Only a scanned PDF, which
     // has no text, has to wait for Gemini to read it first.
     const parsed: ParsedResume = resumeText
@@ -77,6 +78,9 @@ export async function POST(request: NextRequest) {
       interviewMode,
     });
     plan.planMetadata.roleName = interviewMode === "system-design" ? "Resume-based System Design Interview" : "Resume-based interview";
+
+    // The waiting room asks for these to be read while the candidate gets ready.
+    plan.research = { status: "waiting", links: readLinks(resumeText || "", hiddenLinks), sources: [], passages: [], firstLook: [], probes: [] };
 
     const started = await InterviewSessionManager.startSession({
       plan,

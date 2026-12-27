@@ -99,6 +99,8 @@ export class GeminiService {
     "gemini-3.6-flash",
   ];
 
+  public static readonly EMBEDDING_MODEL = process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-001";
+
   private static readonly PER_MODEL_TIMEOUT_MS = 20000;
 
   /**
@@ -545,6 +547,19 @@ export class GeminiService {
 
     // If both primary and all fallbacks failed, throw the primary error for authentic reporting
     throw primaryError || lastFallbackError || new Error(`Failed to generate content with ${configuredModel}`);
+  }
+
+  /** Turns texts into 256 numbers each. Texts with a similar meaning get similar numbers. */
+  public static async embed(texts: string[], taskType: "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY", timeoutMs: number): Promise<number[][]> {
+    const breaker = circuit(`gemini:${this.EMBEDDING_MODEL}`, { failures: 3, coolDownMs: 60_000 });
+    if (!breaker.allows()) throw new Error("The embedding model is paused after repeated failures.");
+    try {
+      const response = await this.executeWithTimeout(this.getClient().models.embedContent({ model: this.EMBEDDING_MODEL, contents: texts, config: { outputDimensionality: 256, taskType } }), timeoutMs);
+      const vectors = (response.embeddings || []).map((item) => item.values || []);
+      if (vectors.length !== texts.length || vectors.some((vector) => vector.length !== 256)) throw new Error("The embedding model returned an incomplete answer.");
+      breaker.succeeded();
+      return vectors;
+    } catch (error) { breaker.hasFailed(); throw error; }
   }
 
   /**
