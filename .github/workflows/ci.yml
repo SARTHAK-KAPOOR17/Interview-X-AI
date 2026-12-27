@@ -34,7 +34,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose build
+      # The queue is optional, so everything is built with it and checked with and without it.
+      - run: docker compose -f compose.yaml -f compose.queue.yaml build
       # Fails unless every container reports healthy.
       - run: docker compose --profile monitoring up --wait --wait-timeout 90
       - run: bash nginx/check.sh http://localhost:3000
@@ -44,8 +45,10 @@ jobs:
       - run: node --experimental-strip-types server/code-runner/check.mjs
       - run: bash monitoring/check.sh http://localhost:3500
       - run: docker compose run --rm -v "$PWD/monitoring:/rules:ro" -w /rules --entrypoint promtool prometheus test rules alerts.test.yml
+      - run: docker compose -f compose.yaml -f compose.queue.yaml --profile monitoring up --wait --wait-timeout 120
+      - run: bash scripts/check-queue.sh
       - if: failure()
-        run: docker compose --profile monitoring logs
+        run: docker compose -f compose.yaml -f compose.queue.yaml --profile monitoring logs
   database:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -74,9 +77,12 @@ jobs:
       - uses: actions/checkout@v4
       - run: bash k8s/local.sh up
       - run: bash k8s/check.sh
+      - run: bash k8s/local.sh queue
+      - run: bash scripts/check-queue.sh k8s
+      - run: bash k8s/local.sh kubectl wait --for=condition=Ready scaledobject/worker --timeout=90s
       - run: bash k8s/local.sh monitoring
       - run: bash monitoring/check.sh http://localhost:3401 "admin:$(bash k8s/local.sh kubectl get secret grafana-admin -o go-template='{{.data.password|base64decode}}')"
       - if: failure()
         run: |
           bash k8s/local.sh kubectl get pods,events
-          bash k8s/local.sh kubectl logs --prefix --tail=50 -l 'app in (web,nginx,prometheus,grafana)'
+          bash k8s/local.sh kubectl logs --prefix --tail=50 -l 'app in (web,nginx,worker,kafka,redis,prometheus,grafana)'

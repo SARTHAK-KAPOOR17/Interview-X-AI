@@ -84,6 +84,8 @@ flowchart TB
     Supabase[("Supabase<br/>Postgres, Auth, Storage")]
     Gemini["Google Gemini"]
     Judge0["Judge0"]
+    Queue["Kafka and worker<br/>(optional)"]
+    Redis[("Redis<br/>(optional)")]
 
     UI --> Nginx
     Nginx --> Proxy
@@ -94,6 +96,9 @@ flowchart TB
     Engine --> Supabase
     Engine --> Gemini
     Guard --> Judge0
+    Guard -.-> Redis
+    Engine -.->|"interview ended"| Queue
+    Queue -.->|"scores"| Supabase
     Voice -->|"short-lived token"| Nginx
     Voice <-->|"live audio"| Gemini
 ```
@@ -192,6 +197,7 @@ Besides the code runner, `server/` contains a small Express service and a FastAP
 | AI | Google Gemini, Gemini Live, MediaPipe |
 | Data | Supabase (Postgres with row-level security, Auth, Storage) |
 | Code execution | Web Workers, Pyodide, an isolated code runner (works with Judge0 too) |
+| Background work (optional) | Apache Kafka, a worker service, Redis, KEDA |
 | Quality and delivery | Node test runner, ESLint, GitHub Actions, Docker, Nginx, Kubernetes, Prometheus, Grafana, k6 |
 
 ## Getting started
@@ -280,6 +286,36 @@ flowchart LR
 
 For a real cluster, push the images to a registry, set the names and tags in `k8s/kustomization.yaml`, create the `interviewx-secrets` secret in the `interviewx` namespace, and run `kubectl apply -k k8s`.
 
+### Queue and cache
+
+Optional. The app runs without them, and when one of them is down, it does that work itself.
+
+```bash
+docker compose -f compose.yaml -f compose.queue.yaml --env-file .env.local up --build
+bash scripts/check-queue.sh      # test it
+bash k8s/local.sh queue          # the same on the local Kubernetes cluster
+```
+
+```mermaid
+flowchart LR
+    App["Web app"] -->|"interview ended"| T["Kafka<br/>interview.completed"]
+    T --> W["Worker<br/>1 to 3 pods"]
+    KEDA["KEDA"] -.->|"length of the line"| W
+    W -->|"scores"| DB[("Supabase")]
+    W -->|"failed"| R["Retry line<br/>15 s, 90 s, 10 min"]
+    R --> W
+    W -->|"failed four times"| D["Dead letters<br/>kept 30 days"]
+    D -.->|"node worker.mjs replay"| T
+    App <-->|"limits, public<br/>GitHub answers"| Redis[("Redis")]
+```
+
+- **Why a queue:** scoring an interview takes the AI 10 to 20 seconds. Without the queue it starts when the report is opened, and the person waits. With it, the report is usually ready by then.
+- **Nothing is lost or done twice:** a message is ticked off after its scores are saved. A second message about the same interview changes nothing.
+- **Back pressure:** a worker takes the next message when it has finished one. A rush makes the line longer, not the servers slower.
+- **Stopping:** a worker that is told to stop finishes the interview it is scoring.
+- **What is inside:** messages hold an interview's id, never what somebody said. Redis holds counters under hashed names and public GitHub answers for an hour.
+- **For real use:** this Kafka is a single server. Take a managed one, or three servers with `KAFKA_REPLICAS=3`.
+
 ### Monitoring
 
 Prometheus collects numbers from the web app and both services every 10 seconds. Grafana shows them.
@@ -297,13 +333,14 @@ flowchart LR
     W["Web app<br/>port 9464, internal"] --> P["Prometheus<br/>keeps 15 days"]
     E["Express<br/>/metrics"] --> P
     F["FastAPI<br/>/metrics"] --> P
-    P --> A["6 alerts"]
+    Q["Worker, with the queue"] --> P
+    P --> A["8 alerts"]
     P --> G["Grafana dashboard"]
     A --> G
 ```
 
 - **What is measured:** requests, errors and response times for each route, interviews, Gemini calls and tokens, refused requests, CPU, memory and event loop delay. No personal data is collected.
-- **Alerts:** app down, service down, many errors, slow pages, Gemini failing, and calls paused after failures. They show in Grafana and Prometheus (<http://localhost:9090>). To get them by email or chat, add a contact point in Grafana.
+- **Alerts:** app down, service down, many errors, slow pages, Gemini failing, calls paused after failures, and with the queue, dead letters and a line that does not move. They show in Grafana and Prometheus (<http://localhost:9090>). To get them by email or chat, add a contact point in Grafana.
 - **Access:** Nginx does not pass the web app's metrics on to visitors. In Docker, Grafana opens without a login on your own computer only. To change something, log in as `admin` with the password from `GRAFANA_PASSWORD` (`admin` if it is not set).
 - **Kubernetes:** run `bash k8s/local.sh monitoring` after `up`, then open <http://localhost:3401>. The script creates a random password and prints how to read it.
 
@@ -320,6 +357,7 @@ Fill in `.env.local` to turn on the remaining features.
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Sign-in and saved progress |
 | `SUPABASE_SECRET_KEY` (server only) | Interview sessions that survive a restart, and shared rate limits |
 | `JUDGE0_API_URL`, `JUDGE0_API_KEY` | Running Java, C++ and C. `http://localhost:2358` for the code runner below, or a Judge0 server |
+| `KAFKA_BROKERS`, `REDIS_URL` | Optional: scoring in the background and shared counters, see [Queue and cache](#queue-and-cache) |
 | `SIMLI_API_KEY`, `TAVUS_API_KEY` | Optional photorealistic avatars |
 
 ### Connect Supabase
@@ -367,6 +405,7 @@ The `test-*.mjs` scripts in the root folder check a running app. Some of them ma
 src/app/            Pages and API routes
 src/components/     UI components
 src/lib/            Interview engine, planning, question banks, resilience
+src/worker/         The background worker that takes work from the queue
 content/            Source of the coding and aptitude questions
 scripts/            Build and validation scripts for the question banks
 supabase/           Database migrations, local settings and a setup check

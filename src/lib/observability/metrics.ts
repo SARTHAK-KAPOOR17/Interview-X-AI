@@ -2,7 +2,7 @@ import { subscribe } from "node:diagnostics_channel";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { collectDefaultMetrics, Counter, Gauge, Histogram, Registry } from "prom-client";
 import { circuitStates } from "@/lib/resilience/circuit-breaker";
-import { LIMITS } from "@/lib/resilience/rate-limit";
+import { LIMITS } from "@/lib/resilience/limits";
 import { logEvent, onEvent } from "./log";
 import { routeLabel } from "./route-label";
 
@@ -13,7 +13,7 @@ const MAX_MODELS = 20;
  * Counts requests, Gemini calls and limits for Prometheus. They are served on their own port, which Nginx does not
  * pass on, so that visitors cannot read them.
  */
-export function startMetrics(port: number) {
+export function startMetrics(port: number): Registry {
   const registry = new Registry();
   const registers = [registry];
   collectDefaultMetrics({ register: registry });
@@ -82,4 +82,5 @@ export function startMetrics(port: number) {
   metricsServer.on("error", (error) => logEvent("metrics_unavailable", { message: error.message }, "error"));
   metricsServer.listen(port, "0.0.0.0");
   metricsServer.unref();
+  return registry;
 }

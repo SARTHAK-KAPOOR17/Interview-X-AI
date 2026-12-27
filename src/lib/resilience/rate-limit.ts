@@ -4,30 +4,17 @@ import { NextResponse } from "next/server";
 import { logEvent } from "@/lib/observability/log";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { circuit } from "./circuit-breaker";
+import { LIMITS, type LimitName } from "./limits";
 import { takeLocal } from "./local-limit";
+import { countInRedis } from "@/lib/cache/redis";
 
-/** Requests per window for each caller. Everything that costs money or runs code belongs here. */
-export const LIMITS = {
-  "practice-run": { limit: 20, seconds: 60 },
-  "practice-submit": { limit: 10, seconds: 60 },
-  "interview-code-run": { limit: 6, seconds: 60 },
-  "interview-code-submit": { limit: 4, seconds: 60 },
-  "interview-start": { limit: 6, seconds: 60 },
-  "resume-upload": { limit: 6, seconds: 60 },
-  "resume-research": { limit: 6, seconds: 60 },
-  "job-match": { limit: 6, seconds: 60 },
-  "interview-plan": { limit: 20, seconds: 60 },
-  "crisis-evaluate": { limit: 20, seconds: 60 },
-  "ai-introduction": { limit: 10, seconds: 60 },
-  "ai-test": { limit: 5, seconds: 60 },
-} as const;
-export type LimitName = keyof typeof LIMITS;
-
-/** Counts a request in the database that all servers share. Returns seconds to wait, or 0 when it is allowed. */
+/** Counts a request in Redis or in the database, which all servers share. Returns seconds to wait, or 0 when it is allowed. */
 export async function secondsToWait(name: LimitName, caller: string): Promise<number> {
   const { limit, seconds } = LIMITS[name];
   // Hashed, because the caller can be an IP address.
   const bucket = `${name}:${createHash("sha256").update(caller).digest("hex").slice(0, 32)}`;
+  const counted = await countInRedis(bucket, seconds);
+  if (counted) return counted.hits <= limit ? 0 : counted.wait;
   const database = circuit("rate-limit-database", { failures: 2, coolDownMs: 30_000 });
   if (database.allows()) {
     try {
@@ -41,7 +28,7 @@ export async function secondsToWait(name: LimitName, caller: string): Promise<nu
       logEvent("rate_limit_fallback", { rule: name, reason: cause instanceof Error ? cause.message.slice(0, 200) : "unknown" }, "warn");
     }
   }
-  // The database is down or not migrated: still limit, but only for this server.
+  // Neither answers: still limit, but only for this server.
   return takeLocal(bucket, limit, seconds);
 }
 

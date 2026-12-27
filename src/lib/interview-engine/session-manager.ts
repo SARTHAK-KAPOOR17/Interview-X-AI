@@ -943,7 +943,12 @@ export class InterviewSessionManager {
     const session = await this.getStoredAuthorized(sessionId, token);
     if (session.status !== "completed") throw new InterviewSessionError("Finish the interview before evaluating its report.", 409);
     if (session.evaluationAttempted) return serializeSession(session);
-    const lockToken = await this.acquireMutationLock(session);
+    let lockToken: string | null;
+    try { lockToken = await this.acquireMutationLock(session); }
+    catch (error) {
+      if (!(error instanceof InterviewSessionError) || error.statusCode !== 429) throw error;
+      return this.waitForScore(sessionId, token);
+    }
     try {
       await this.evaluateTranscriptOnce(session);
       await persist(session);
@@ -952,6 +957,35 @@ export class InterviewSessionManager {
       session.turnLock = false;
       await this.releaseMutationLock(session.sessionId, lockToken);
     }
+  }
+
+  /** The worker or another tab is scoring this interview right now. Its result is worth waiting for. */
+  private static async waitForScore(sessionId: string, token: string): Promise<AuthoritativeInterviewSession> {
+    let session = await this.getStoredAuthorized(sessionId, token);
+    for (let second = 0; second < 45 && !session.evaluationAttempted; second++) {
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+      session = await this.getStoredAuthorized(sessionId, token);
+    }
+    return serializeSession(session);
+  }
+
+  /**
+   * Scores a finished interview for the worker, which has no visitor's token. Fails when the AI does, so that the
+   * queue can try again. `again` also scores one whose earlier attempts all failed.
+   */
+  static async scoreFromQueue(sessionId: string, again = false): Promise<"scored" | "nothing"> {
+    if (!/^[0-9a-f-]{36}$/i.test(sessionId)) return "nothing";
+    const session = await loadStoredSession(sessionId);
+    const open = () => session?.status === "completed" && (!session.evaluationAttempted || (again && !session.evaluationEvidence?.length));
+    if (!session || !open()) return "nothing";
+    return this.withLock(session, async () => {
+      if (!open()) return "nothing";
+      const spoke = session.transcript.some((turn) => turn.role === "candidate" && turn.text.trim().length >= 2);
+      if (spoke) await this.evaluateLiveTranscript(session);
+      session.evaluationAttempted = true;
+      await persist(session);
+      return spoke ? "scored" : "nothing";
+    });
   }
 
   private static async evaluateTranscriptOnce(session: StoredSession) {
