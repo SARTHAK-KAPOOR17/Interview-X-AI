@@ -44,7 +44,9 @@ export async function GET(request: Request) {
       return redirectTo(next);
     }
 
-    console.error("[auth/callback] Code exchange failed:", error?.name, error?.status, error?.message);
+    // An old, used or invented link is the visitor's to repeat. Anything else is ours to look at.
+    const isBadLink = Boolean(error?.status && error.status >= 400 && error.status < 500 && error.status !== 429);
+    console[isBadLink ? "info" : "error"]("[auth/callback] Code exchange failed:", error?.name, error?.status, error?.message);
     if (error?.name === "AuthRetryableFetchError") {
       return loginErrorRedirect("auth_network_error");
     }
