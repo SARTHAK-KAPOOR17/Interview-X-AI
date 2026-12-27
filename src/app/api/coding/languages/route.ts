@@ -14,14 +14,14 @@ export async function GET(request: NextRequest) {
     await timing.measure("session_authorization", () => requireCodingSession(request, sessionId));
     const languages = await timing.measure("judge0_language_discovery", () => getSupportedCodingLanguages());
     const runnable = languages.filter((language) => supportedKeys.has(language.key));
-    if (!runnable.length) return timing.finish(NextResponse.json({ error: "Judge0 is reachable, but none of the configured language versions has an InterviewX runner." }, { status: 503 }));
+    if (!runnable.length) return timing.finish(NextResponse.json({ error: "The code server offers no language that this interview can use." }, { status: 503 }));
     return timing.finish(NextResponse.json({ languages: runnable }, { headers: { "Cache-Control": "no-store" } }));
   } catch (error) {
     if (error instanceof CodingRequestError) return timing.finish(NextResponse.json({ error: error.message }, { status: error.status }));
     const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
     console.error("[api/coding/languages] Judge0 discovery failed", { name: error instanceof Error ? error.name : "UnknownError", message: error instanceof Error ? error.message : "unknown" });
     return timing.finish(NextResponse.json({ error: timedOut
-      ? "Judge0 language discovery timed out. The problem statement is ready; retry only the language list."
-      : "Could not reach Judge0 for the language list. The problem statement is ready; check Judge0 and retry." }, { status: 503 }));
+      ? "The languages took too long to load. Your problem is still here. Try again."
+      : "The code server is off, so code cannot run right now. Your problem is still here." }, { status: 503 }));
   }
 }

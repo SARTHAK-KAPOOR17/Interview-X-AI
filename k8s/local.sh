@@ -24,8 +24,8 @@ up)
   echo "Waiting for the cluster"
   for _ in $(seq 60); do docker exec $name kubectl get --raw /readyz > /dev/null 2>&1 && break; sleep 1; done
   echo "Copying the images"
-  for s in web nginx express fastapi; do docker tag interviewx-$s interviewx-$s:local; done
-  docker save interviewx-{web,nginx,express,fastapi}:local | docker exec -i $name ctr -n k8s.io images import - > /dev/null
+  for s in web nginx express fastapi code-runner; do docker tag interviewx-$s interviewx-$s:local; done
+  docker save interviewx-{web,nginx,express,fastapi,code-runner}:local | docker exec -i $name ctr -n k8s.io images import - > /dev/null
   echo "Deploying"
   running=$(k get deployments -o name 2> /dev/null || true)
   if [ -f .env.local ]; then
@@ -34,9 +34,11 @@ up)
   fi
   tar -c k8s | docker exec -i $name tar -x -C /tmp
   docker exec $name kubectl apply -k /tmp/k8s
+  docker exec $name kubectl apply -f /tmp/k8s/code-runner.yaml
   # The image tag stays "local", so running pods must be told to pick up a new build.
-  if [ -n "$running" ]; then k rollout restart deployment; fi
+  if [ -n "$running" ]; then k rollout restart deployment; docker exec $name kubectl -n interviewx-code rollout restart deployment; fi
   for d in web nginx express fastapi; do k rollout status deployment/$d --timeout=180s; done
+  docker exec $name kubectl -n interviewx-code rollout status deployment/code-runner --timeout=180s
   echo "Ready at http://localhost:$port"
   ;;
 monitoring)

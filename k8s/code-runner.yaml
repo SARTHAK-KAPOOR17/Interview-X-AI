@@ -1,0 +1,82 @@
+# Runs code from strangers, so it lives in a namespace of its own that nobody can leave.
+# It starts as root to give every program its own user, which the app's namespace does not allow.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: interviewx-code
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+---
+# In: only the web app. Out: nothing at all, not even name lookups.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: only-the-web-app
+  namespace: interviewx-code
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: interviewx }
+          podSelector:
+            matchLabels: { app: web }
+      ports: [{ port: http }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: code-runner
+  namespace: interviewx-code
+spec:
+  # A solution is kept in the memory of one pod until its result is read. More pods need a shared queue first.
+  replicas: 1
+  selector:
+    matchLabels: { app: code-runner }
+  template:
+    metadata:
+      labels: { app: code-runner }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: code-runner
+          image: interviewx-code-runner:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 2358 }
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 15
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: "2", memory: 1536Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL], add: [SETUID, SETGID, CHOWN, DAC_OVERRIDE, FOWNER] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: shm, mountPath: /dev/shm }
+      volumes:
+        - { name: tmp, emptyDir: { medium: Memory, sizeLimit: 512Mi } }
+        - { name: shm, emptyDir: { medium: Memory, sizeLimit: 1Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: code-runner
+  namespace: interviewx-code
+spec:
+  selector: { app: code-runner }
+  ports:
+    - { name: http, port: 2358, targetPort: http }

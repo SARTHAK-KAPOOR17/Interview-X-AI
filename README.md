@@ -18,7 +18,7 @@ InterviewX AI is a web app for practising technical interviews. A voice intervie
 |---|---|
 | **Voice interview** | A live spoken interview through Gemini Live, with captions and an on-screen interviewer. Difficulty follows your answers. Sessions last 20 to 60 minutes and can be resumed after a refresh. |
 | **Resume or role based** | Upload a PDF or DOCX resume, or choose from 10 engineering roles. |
-| **Coding practice** | 2,000 problems across 34 topics with an in-browser editor. JavaScript, TypeScript and Python run in your browser; other languages run through Judge0. |
+| **Coding practice** | 2,000 problems across 34 topics with an in-browser editor. JavaScript, TypeScript and Python run in your browser; Java, C++ and C run on a locked code server. |
 | **Aptitude practice** | 10,463 questions in 89 topics, each with a worked answer, plus timed tests. |
 | **Light and dark** | White by default, with a dark theme one tap away. Text contrast is tested in both, and the app works by keyboard and with reduced motion. |
 | **System design** | A dedicated interview covering requirements, estimation, scaling and trade-offs. |
@@ -120,18 +120,26 @@ sequenceDiagram
 flowchart LR
     Code["Candidate's code"] --> Lang{"Language?"}
     Lang -->|"JavaScript, TypeScript, Python"| Worker["Web Worker<br/>in the browser"]
-    Lang -->|"C, C++, Java and others"| Limit["Rate limit"]
+    Lang -->|"Java, C++, C"| Limit["Rate limit"]
     Limit --> Bulk["Bulkhead<br/>16 cases at once"]
-    Bulk --> Judge["Judge0"]
+    Bulk --> Judge["Code runner<br/>no network, read-only disk"]
     Worker --> Result["Results per test case"]
     Judge --> Result
 ```
+
+The code runner (`server/code-runner`) starts with Docker. To use Java and C++ with `npm run dev`, start only the runner and set `JUDGE0_API_URL=http://localhost:2358` in `.env.local`:
+
+```bash
+docker compose up -d --build code-gateway
+```
+
+Every program runs as its own user, without a network or a writable folder, and with limits on time, memory, processes and output. `node --experimental-strip-types server/code-runner/check.mjs` tries to break out of it.
 
 [docs/system-design.md](docs/system-design.md) explains how the app handles several servers, failing services and traffic peaks.
 
 ### Companion services
 
-`server/` contains a small Express service and a FastAPI service. The web app does not call them yet, and some of their endpoints return fixed example values. The app runs fully without them.
+Besides the code runner, `server/` contains a small Express service and a FastAPI service. The web app does not call them yet, and some of their endpoints return fixed example values. The app runs fully without them.
 
 ## Tech stack
 
@@ -140,7 +148,7 @@ flowchart LR
 | Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4, Framer Motion, Monaco Editor, Three.js |
 | AI | Google Gemini, Gemini Live, MediaPipe |
 | Data | Supabase (Postgres with row-level security, Auth, Storage) |
-| Code execution | Web Workers, Pyodide, Judge0 |
+| Code execution | Web Workers, Pyodide, an isolated code runner (works with Judge0 too) |
 | Quality and delivery | Node test runner, ESLint, GitHub Actions, Docker, Nginx, Kubernetes, Prometheus, Grafana, k6 |
 
 ## Getting started
@@ -159,7 +167,7 @@ Open <http://localhost:3000>. Coding practice, aptitude practice and the crisis 
 
 ### Run with Docker
 
-Docker starts Nginx, the web app and both companion services, with no Node.js needed on your computer.
+Docker starts Nginx, the web app, the code runner and both companion services, with no Node.js needed on your computer.
 
 ```bash
 docker compose up --build
@@ -168,6 +176,7 @@ docker compose up --build
 | Service | Address |
 |---|---|
 | Web app, through Nginx | <http://localhost:3000> |
+| Code runner | <http://localhost:2358/health> |
 | Express | <http://localhost:4000/health> |
 | FastAPI | <http://localhost:8000/health> |
 
@@ -266,7 +275,7 @@ Fill in `.env.local` to turn on the remaining features.
 | `GEMINI_API_KEY` | Voice interviews, resume parsing and AI evaluation |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Sign-in and saved progress |
 | `SUPABASE_SECRET_KEY` (server only) | Interview sessions that survive a restart, and shared rate limits |
-| `JUDGE0_API_URL`, `JUDGE0_API_KEY` | Running C, C++, Java and other compiled languages |
+| `JUDGE0_API_URL`, `JUDGE0_API_KEY` | Running Java, C++ and C. `http://localhost:2358` for the code runner below, or a Judge0 server |
 | `SIMLI_API_KEY`, `TAVUS_API_KEY` | Optional photorealistic avatars |
 
 ### Connect Supabase
@@ -320,7 +329,7 @@ supabase/           Database migrations, local settings and a setup check
 nginx/              Nginx settings and their checks
 k8s/                Kubernetes manifests and a local cluster script
 monitoring/         Prometheus, alerts, Grafana dashboard and load test
-server/             Companion Express and FastAPI services
+server/             Code runner, and companion Express and FastAPI services
 tests/              Automated tests
 docs/               Design notes and screenshots
 ```

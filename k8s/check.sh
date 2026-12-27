@@ -26,6 +26,11 @@ echo "Network rules"
 reach() { k exec "deploy/$1" -- "${@:2}" > /dev/null 2>&1 && echo allowed || echo blocked; }
 ok "Nginx may call the web app" "$(reach nginx wget -q -T 4 -O /dev/null http://web.interviewx.svc.cluster.local:3000/login)" allowed
 ok "other pods may not" "$(reach express wget -q -T 4 -O /dev/null http://web.interviewx.svc.cluster.local:3000/login)" blocked
+ok "the web app may call the code runner" "$(reach web wget -q -T 4 -O /dev/null http://code-runner.interviewx-code.svc:2358/health)" allowed
+ok "other pods may not" "$(reach express wget -q -T 4 -O /dev/null http://code-runner.interviewx-code.svc:2358/health)" blocked
+runner() { docker exec interviewx-k3s kubectl -n interviewx-code exec deploy/code-runner -- "$@" > /dev/null 2>&1 && echo allowed || echo blocked; }
+ok "the code runner cannot reach the internet" "$(runner wget -q -T 4 -O /dev/null http://1.1.1.1)" blocked
+ok "nor the web app" "$(runner wget -q -T 4 -O /dev/null "http://$(k get service web -o jsonpath='{.spec.clusterIP}'):3000/login")" blocked
 
 echo "Updates and failures under traffic"
 log=$(mktemp)

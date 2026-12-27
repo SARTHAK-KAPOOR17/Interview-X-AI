@@ -154,8 +154,8 @@ export function CodingInterviewWorkspace({ sessionId: providedSessionId, session
     } catch (reason) {
       if (controller.signal.aborted || requestId !== runnerCheckRequestRef.current) return;
       setRunnerCheck({ key, status: "failed", message: reason instanceof Error && reason.name === "TimeoutError"
-        ? "Judge0 runner check timed out. Run Code to test directly, or retry the check."
-        : reason instanceof Error ? reason.message : "Could not verify this Judge0 runner." });
+        ? "Checking the language took too long. Run your code, or check again."
+        : reason instanceof Error ? reason.message : "This language could not be checked." });
     }
   }, [language, problem, questionIndex, sessionId, token]);
 
@@ -312,7 +312,7 @@ export function CodingInterviewWorkspace({ sessionId: providedSessionId, session
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]),
       });
       const data = await response.json().catch(() => null) as { languages?: CodingLanguage[]; error?: string } | null;
-      if (!response.ok || !Array.isArray(data?.languages) || !data.languages.length) throw new Error(data?.error || `Judge0 language request failed (HTTP ${response.status}).`);
+      if (!response.ok || !Array.isArray(data?.languages) || !data.languages.length) throw new Error(data?.error || `The languages could not be loaded (${response.status}).`);
       if (controller.signal.aborted) return;
       setLanguages(data.languages);
       let savedPreferences: Partial<Record<0 | 1, CodingLanguageKey>> = {};
@@ -328,8 +328,8 @@ export function CodingInterviewWorkspace({ sessionId: providedSessionId, session
       });
     } catch (reason) {
       if (!controller.signal.aborted) setLanguagesError(reason instanceof Error && reason.name === "TimeoutError"
-        ? "Judge0 took too long to list languages. The problem and saved code remain available; retry the language list."
-        : reason instanceof Error ? reason.message : "Could not load Judge0 languages. Retry this operation.");
+        ? "The languages took too long to load. Your problem and code are still here. Try again."
+        : reason instanceof Error ? reason.message : "The languages could not be loaded. Try again.");
     } finally {
       if (!controller.signal.aborted) setLanguagesLoading(false);
     }
@@ -479,7 +479,7 @@ export function CodingInterviewWorkspace({ sessionId: providedSessionId, session
     if (!sessionId || !token || !language || !currentCode.trim()) { setError("Choose a language and enter code before running it."); return; }
     if (custom && !customInput.trim()) { setError("Enter a JSON input value first."); return; }
     operationInFlightRef.current = true;
-    setError(""); setNotice(custom ? "Sending custom input to Judge0…" : submit ? `Running public and hidden tests for Question ${questionIndex + 1}, then saving…` : "Running public test cases concurrently on Judge0…"); setRunResults(null); setSelectedResult(0);
+    setError(""); setNotice(custom ? "Running your input…" : submit ? `Running public and hidden tests for Question ${questionIndex + 1}, then saving…` : "Running the public tests…"); setRunResults(null); setSelectedResult(0);
     setCustomResult(null);
     if (submit) setSubmitting(true);
     else setRunning(true);
@@ -501,8 +501,8 @@ export function CodingInterviewWorkspace({ sessionId: providedSessionId, session
             const item = allSubmissions[index];
             const title = item ? item.questionIndex === 0 ? "Reverse a String" : "Balanced Brackets" : `Question ${index + 1}`;
             if (!item) return `Question ${index + 1} ${title}: no final submission; score Not scored.`;
-            const qualitative = item.interviewerFeedback?.message || "Gemini qualitative review unavailable; use only measured Judge0 results.";
-            return `Question ${index + 1} ${title}: ${item.language}; Judge0 ${item.status}; score ${item.codingScore === null ? "Not scored" : `${item.codingScore}/100`}; public ${item.publicTestsPassed}/${item.publicTestsTotal}; hidden ${item.hiddenTestsPassed}/${item.hiddenTestsTotal}; runtime ${item.runtimeMs === null ? "unavailable" : `${item.runtimeMs}ms`}; memory ${item.memoryKb === null ? "unavailable" : `${item.memoryKb}KB`}. Code review: ${qualitative}`;
+            const qualitative = item.interviewerFeedback?.message || "Gemini qualitative review unavailable; only the measured test results count.";
+            return `Question ${index + 1} ${title}: ${item.language}; ${item.status}; score ${item.codingScore === null ? "Not scored" : `${item.codingScore}/100`}; public ${item.publicTestsPassed}/${item.publicTestsTotal}; hidden ${item.hiddenTestsPassed}/${item.hiddenTestsTotal}; runtime ${item.runtimeMs === null ? "unavailable" : `${item.runtimeMs}ms`}; memory ${item.memoryKb === null ? "unavailable" : `${item.memoryKb}KB`}. Code review: ${qualitative}`;
           }).join(" ");
           returnToInterviewer({ reason: "submitted", nextRoundName: result.nextRoundName, summary, session: data.session });
         } else {
@@ -514,8 +514,8 @@ export function CodingInterviewWorkspace({ sessionId: providedSessionId, session
         }
       }
       else if (!custom) setRunResults(data as TestResponse);
-      if (!submit) setNotice("Judge0 confirmed the execution result.");
-      if (!custom && !submit && !data.interviewerFeedback) setNotice("Public Judge0 results are available. Qualitative Gemini feedback is provided after final submission.");
+      if (!submit) setNotice("Your code ran.");
+      if (!custom && !submit && !data.interviewerFeedback) setNotice("The public tests are done. Written feedback comes after you submit.");
     } catch (reason) {
       setNotice("");
       setError(reason instanceof Error ? reason.message : "Code execution failed.");
@@ -591,7 +591,7 @@ export function CodingInterviewWorkspace({ sessionId: providedSessionId, session
         {loading && !problem && <QuestionSkeleton />}
         {error && <div role="alert" className="mb-4 rounded-lg border border-bad/40 bg-bad/12 p-4 text-sm text-bad"><p>{error}</p><button type="button" onClick={() => void loadProblem()} disabled={loading} className="mt-3 inline-flex items-center gap-2 rounded-md border border-bad/40 px-3 py-2 font-medium hover:bg-bad/12 disabled:opacity-60"><RotateCcw size={14} />{loading ? "Retrying…" : "Retry problem loading"}</button></div>}
         {problem && <>
-        <div className="mb-4 flex items-center justify-between"><span className="rounded-full border border-beam/40 bg-glow px-3 py-1 text-xs font-medium text-beam">Question {questionIndex + 1} · {problem?.difficulty}</span><span className="text-xs text-faint">{languages.length} available Judge0 languages · execution uses Judge0</span></div>
+        <div className="mb-4 flex items-center justify-between"><span className="rounded-full border border-beam/40 bg-glow px-3 py-1 text-xs font-medium text-beam">Question {questionIndex + 1} · {problem?.difficulty}</span><span className="text-xs text-faint">{languages.length} languages</span></div>
         <h2 className="text-lg font-semibold">Problem</h2><div className="mt-3 whitespace-pre-wrap text-sm leading-6 text-soft">{problem?.description}</div>
         <h3 className="mt-6 text-sm font-semibold text-ink">Input format</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-faint">{problem?.inputFormat}</p>
         <h3 className="mt-5 text-sm font-semibold text-ink">Output format</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-faint">{problem?.outputFormat}</p>
@@ -606,11 +606,11 @@ export function CodingInterviewWorkspace({ sessionId: providedSessionId, session
 
       <div className="coding-column-splitter" role="separator" aria-orientation="vertical" aria-label="Resize problem panel" onPointerDown={() => { resizeMode.current = "columns"; }} onKeyDown={(event) => { if (event.key === "ArrowLeft") setProblemWidth((width) => Math.max(25, width - 2)); if (event.key === "ArrowRight") setProblemWidth((width) => Math.min(58, width + 2)); }} tabIndex={0} />
       <section ref={editorPanelRef} className="coding-workspace-editor flex min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-panel" style={{ "--coding-editor-weight": editorHeight, "--coding-test-weight": 100 - editorHeight } as React.CSSProperties}>
-        {languagesLoading && <div role="status" className="border-b border-line px-4 py-2 text-xs text-soft"><Busy className="mr-2" />Loading Judge0 language list; the problem remains available.</div>}
+        {languagesLoading && <div role="status" className="border-b border-line px-4 py-2 text-xs text-soft"><Busy className="mr-2" />Loading the languages.</div>}
         {languagesError && <div role="alert" className="border-b border-warn/40 bg-warn/12 px-4 py-2 text-xs text-warn">{languagesError} <button type="button" disabled={languagesLoading} onClick={() => void loadLanguages()} className="ml-2 underline disabled:opacity-50">Retry language list</button></div>}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-3 py-2.5 sm:px-4">
           <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex items-center gap-2"><span className="text-xs text-faint">Language</span><select value={language} disabled={languagesLoading || !languages.length} onChange={(event) => changeLanguage(event.target.value as CodingLanguageKey)} className="max-w-[min(60vw,280px)] rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink outline-none focus:border-beam">{languages.length ? languages.map((item) => <option key={item.key} value={item.key}>{item.label}</option>) : <option value="javascript">{languagesLoading ? "Loading Judge0 languages…" : "Retry language list"}</option>}</select></div>
+            <div className="flex items-center gap-2"><span className="text-xs text-faint">Language</span><select value={language} disabled={languagesLoading || !languages.length} onChange={(event) => changeLanguage(event.target.value as CodingLanguageKey)} className="max-w-[min(60vw,280px)] rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink outline-none focus:border-beam">{languages.length ? languages.map((item) => <option key={item.key} value={item.key}>{item.label}</option>) : <option value="javascript">{languagesLoading ? "Loading languages…" : "Retry language list"}</option>}</select></div>
             <span className="truncate text-[11px] text-faint">{draftStatus}{runnerCheck?.key === `${questionIndex}:${language}` ? runnerCheck.status === "checking" ? " · Checking selected runner…" : runnerCheck.status === "ready" ? " · Smoke check passed" : runnerCheck.status === "skipped" ? " · Runner checked on execution" : " · Runner check unavailable" : ""}</span>
             {runnerCheck?.key === `${questionIndex}:${language}` && runnerCheck.status === "failed" && <span className="max-w-xs text-[11px] text-warn">{runnerCheck.message} <button type="button" className="underline" onClick={() => void checkSelectedRunner()}>Retry check</button></span>}
           </div>
@@ -621,14 +621,14 @@ export function CodingInterviewWorkspace({ sessionId: providedSessionId, session
         </div>
         <div ref={editorAreaRef} className="coding-editor-area min-h-[320px]"><Editor loading={<EditorSkeleton />} height="100%" language={activeLanguage ? editorLanguage(activeLanguage.key) : "javascript"} theme={editorTheme} value={currentCode} onChange={updateCode} onMount={(editor, monaco) => { editorRef.current = editor; editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => { void executeRef.current(false); }); editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter, () => { void executeRef.current(true); }); }} options={{ automaticLayout: true, fontSize: editorFontSize, minimap: { enabled: false }, lineNumbers: "on", tabSize: 2, insertSpaces: true, wordWrap: "on", quickSuggestions: true, suggestOnTriggerCharacters: true, acceptSuggestionOnEnter: "on", parameterHints: { enabled: true }, formatOnPaste: true, formatOnType: true, scrollBeyondLastLine: false, padding: { top: 16 }, readOnly: loading || !problem || Boolean(finalResult) }} /></div>
         <div className="coding-row-splitter" role="separator" aria-orientation="horizontal" aria-label="Resize editor and test results" onPointerDown={() => { resizeMode.current = "rows"; }} onKeyDown={(event) => { if (event.key === "ArrowUp") setEditorHeight((height) => Math.max(38, height - 2)); if (event.key === "ArrowDown") setEditorHeight((height) => Math.min(78, height + 2)); }} tabIndex={0} />
-        <div className="border-t border-line bg-panel p-3"><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-faint">Judge0 sandbox · 3s CPU limit · Ctrl/Cmd+Enter runs · Ctrl/Cmd+Shift+Enter submits</p><div className="flex gap-2"><button type="button" disabled={!problem || !languages.length || running || submitting || !currentCode.trim() || Boolean(finalResult)} onClick={() => void execute(false)} className="inline-flex items-center gap-2 rounded-lg border border-edge px-4 py-2.5 text-sm font-semibold text-ink hover:bg-raised disabled:opacity-50">{running ? <Busy /> : <Play size={15} />}Run Code</button><button type="button" disabled={!problem || !languages.length || running || submitting || !currentCode.trim() || remainingSeconds === 0 || roundRemainingSeconds === 0 || Boolean(finalResult)} onClick={() => void execute(true)} className="inline-flex items-center gap-2 rounded-lg bg-lamp px-4 py-2.5 text-sm font-semibold text-night hover:bg-lamp-bright disabled:opacity-50">{submitting ? <Busy /> : <Send size={15} />}Submit Solution</button></div></div>
+        <div className="border-t border-line bg-panel p-3"><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-faint">3 seconds for each test · Ctrl/Cmd+Enter runs · Ctrl/Cmd+Shift+Enter submits</p><div className="flex gap-2"><button type="button" disabled={!problem || !languages.length || running || submitting || !currentCode.trim() || Boolean(finalResult)} onClick={() => void execute(false)} className="inline-flex items-center gap-2 rounded-lg border border-edge px-4 py-2.5 text-sm font-semibold text-ink hover:bg-raised disabled:opacity-50">{running ? <Busy /> : <Play size={15} />}Run Code</button><button type="button" disabled={!problem || !languages.length || running || submitting || !currentCode.trim() || remainingSeconds === 0 || roundRemainingSeconds === 0 || Boolean(finalResult)} onClick={() => void execute(true)} className="inline-flex items-center gap-2 rounded-lg bg-lamp px-4 py-2.5 text-sm font-semibold text-night hover:bg-lamp-bright disabled:opacity-50">{submitting ? <Busy /> : <Send size={15} />}Submit Solution</button></div></div>
         </div>
         <div className="coding-test-results border-t border-line bg-panel p-4">
           {error && <p role="alert" className="mb-3 rounded-lg border border-bad/40 bg-bad/12 p-3 text-sm text-bad">{error}</p>}{notice && <p role="status" className="mb-3 rounded-lg border border-warn/40 bg-warn/12 p-3 text-sm text-warn">{notice}</p>}
           <div className="grid gap-2 sm:grid-cols-[1fr_auto]"><label htmlFor="custom-input" className="text-xs font-medium text-soft">Custom JSON input <span className="font-normal text-faint">(function arguments as an array)</span><textarea id="custom-input" value={customInput} onChange={(event) => setCustomInput(event.target.value.slice(0, 4000))} rows={2} maxLength={4000} placeholder='[[1, 2, 3], 5]' className="mt-1 w-full rounded-md border border-line bg-panel p-2 font-mono text-xs text-ink outline-none focus:border-beam" /></label><button type="button" disabled={!problem || running || submitting || !currentCode.trim() || Boolean(finalResult)} onClick={() => void execute(false, true)} className="self-end rounded-md border border-edge px-3 py-2 text-xs font-semibold text-ink disabled:opacity-50">{running ? <Busy /> : null}Run Custom</button></div>
           {customResult && <div className={`mt-3 rounded-lg border p-3 text-xs ${/Accepted/i.test(customResult.status) ? "border-good/40 bg-good/12" : "border-warn/40 bg-warn/12"}`}><p className="font-semibold">Custom execution · {customResult.status} · {customResult.runtimeMs === null ? "time unavailable" : `${customResult.runtimeMs} ms`}{customResult.memoryKb === null ? "" : ` · ${customResult.memoryKb} KB`}</p><pre className="mt-2 whitespace-pre-wrap text-ink">{customResult.output || customResult.error || "No output"}</pre></div>}
           <div className="mt-3 flex items-center justify-between gap-3"><h2 className="text-sm font-semibold">{finalResult ? "Submission results" : "Public test results"}</h2>{finalResult && <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${finalResult.status === "passed" ? "bg-good/12 text-good" : "bg-bad/12 text-bad"}`}>{finalResult.status.replaceAll("_", " ").toUpperCase()} · {finalResult.codingScore === null ? "qualitative score unavailable" : `${finalResult.codingScore}/100`}</span>}</div>
-          {!allResults.length && <><p className="mt-3 text-sm text-faint">{running || submitting ? "Executing tests in Judge0…" : "Run your code to execute the public test cases. Hidden cases are evaluated only on submission."}</p><div className="mt-3 flex flex-wrap gap-2">{problem?.publicTests.map((_, index) => <span key={index} className={`rounded-full px-2.5 py-1 text-xs ${running || submitting ? "bg-warn/12 text-warn" : "bg-raised text-soft"}`}>{running || submitting ? "Running" : "Not run"} · Case {index + 1}</span>)}</div></>}
+          {!allResults.length && <><p className="mt-3 text-sm text-faint">{running || submitting ? "Running the tests…" : "Run your code to execute the public test cases. Hidden cases are evaluated only on submission."}</p><div className="mt-3 flex flex-wrap gap-2">{problem?.publicTests.map((_, index) => <span key={index} className={`rounded-full px-2.5 py-1 text-xs ${running || submitting ? "bg-warn/12 text-warn" : "bg-raised text-soft"}`}>{running || submitting ? "Running" : "Not run"} · Case {index + 1}</span>)}</div></>}
           {allResults.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{allResults.map((item, index) => <button key={item.index} onClick={() => setSelectedResult(index)} className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs ${selectedResult === index ? "border-beam bg-glow" : "border-line"} ${item.passed ? "text-good" : "text-bad"}`}>{item.passed ? <Check size={13} /> : <X size={13} />}Case {item.index}</button>)}</div>}
           {currentTest && <div className="mt-3 grid gap-3 sm:grid-cols-2"><div className="rounded-lg border border-line p-3"><p className="text-xs font-semibold text-soft">{currentTest.status}{currentTest.runtimeMs !== null ? ` · ${currentTest.runtimeMs} ms` : ""}{currentTest.memoryKb !== null ? ` · ${currentTest.memoryKb} KB` : ""}</p><p className="mt-2 text-xs text-faint">Expected output</p><pre className="mt-1 whitespace-pre-wrap text-xs text-soft">{currentTest.expectedOutput}</pre></div><div className="rounded-lg border border-line p-3"><p className="text-xs text-faint">Actual output</p><pre className="mt-1 whitespace-pre-wrap text-xs text-soft">{currentTest.actualOutput || "—"}</pre>{currentTest.error && <p className="mt-2 whitespace-pre-wrap text-xs text-bad">{currentTest.error}</p>}</div></div>}
           {allResults.length > 0 && <details className="mt-3 rounded-lg border border-line p-3"><summary className="cursor-pointer text-xs font-semibold text-soft">Show output for every public case</summary><div className="mt-3 space-y-2">{allResults.map((result) => <div key={result.index} className="grid gap-2 rounded-md bg-panel p-3 text-xs sm:grid-cols-[130px_1fr_1fr]"><p className={result.passed ? "text-good" : "text-bad"}>{result.passed ? "Passed" : "Failed"} · Case {result.index}<br /><span className="text-faint">{result.status}</span></p><pre className="whitespace-pre-wrap text-faint">Expected: {result.expectedOutput}</pre><pre className="whitespace-pre-wrap text-soft">Actual: {result.actualOutput || result.error || "No output"}</pre></div>)}</div></details>}

@@ -105,7 +105,7 @@ function CodePane({ problem, timed, onSubmitted }: { problem: PublicProblem; tim
   const [language, setLanguage] = useState<CodingLanguageKey>(() => { const saved = read("ix:code:language") as CodingLanguageKey | null; return saved && LANGUAGE_LABEL[saved] && (isBrowserLanguage(saved) || supportsLanguage(problem, saved)) ? saved : "javascript"; });
   const draftKey = `ix:code:${timed?.id || "practice"}:${problem.slug}:${language}`;
   const [code, setCode] = useState(() => read(draftKey) ?? starterFor(problem, language));
-  const [serverLanguages, setServerLanguages] = useState<string[]>([]);
+  const [serverLanguages, setServerLanguages] = useState<string[] | null>(null);
   const [inputs, setInputs] = useState<string[][]>(() => [...problem.examples, ...problem.samples].map(([args]) => args.map((v) => JSON.stringify(v))));
   const [active, setActive] = useState(0);
   const [tab, setTab] = useState<"cases" | "result">("cases");
@@ -118,9 +118,11 @@ function CodePane({ problem, timed, onSubmitted }: { problem: PublicProblem; tim
 
   useEffect(() => () => { runner.current?.dispose(); runner.current = null; }, []);
   useEffect(() => { if (language === "python") (runner.current ??= new CodeRunner()).warmPython(); }, [language]);
-  useEffect(() => { const c = new AbortController(); api<{ languages: string[] }>("languages", { signal: c.signal, cached: true }).then((value) => setServerLanguages(value.languages)).catch(() => {}); return () => c.abort(); }, []);
+  useEffect(() => { const c = new AbortController(); api<{ languages: string[] }>("languages", { signal: c.signal, cached: true }).then((value) => setServerLanguages(value.languages)).catch(() => { if (!c.signal.aborted) setServerLanguages([]); }); return () => c.abort(); }, []);
 
-  const choices = (Object.keys(LANGUAGE_LABEL) as CodingLanguageKey[]).filter((key) => isBrowserLanguage(key) || key === language || (serverLanguages.includes(key) && supportsLanguage(problem, key)));
+  const choices = (Object.keys(LANGUAGE_LABEL) as CodingLanguageKey[]).filter((key) => isBrowserLanguage(key) || key === language || key === "java" || key === "cpp" || (serverLanguages?.includes(key) && supportsLanguage(problem, key)));
+  /** Java and C++ are always listed. Without the code server they can be written, but not run. */
+  const offline = !isBrowserLanguage(language) && serverLanguages !== null && !serverLanguages.includes(language);
   const edit = (value: string) => { setCode(value); write(draftKey, value); };
   const switchTo = (next: CodingLanguageKey) => { setLanguage(next); write("ix:code:language", next); setCode(read(`ix:code:${timed?.id || "practice"}:${problem.slug}:${next}`) ?? starterFor(problem, next)); };
   const reset = () => { if (code === starterFor(problem, language) || confirm("Replace your code with the starting code?")) { write(draftKey, null); setCode(starterFor(problem, language)); } };
@@ -186,6 +188,7 @@ function CodePane({ problem, timed, onSubmitted }: { problem: PublicProblem; tim
     <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-2">
       <label className="sr-only" htmlFor="language">Language</label>
       <select id="language" value={language} onChange={(event) => switchTo(event.target.value as CodingLanguageKey)} className={`h-9 rounded-lg border border-edge bg-well px-2 text-sm text-ink ${ring}`}><optgroup label="Runs in your browser">{BROWSER_LANGUAGES.map((key) => <option key={key} value={key}>{LANGUAGE_LABEL[key]}</option>)}</optgroup>{choices.some((key) => !isBrowserLanguage(key)) && <optgroup label="Runs on the code server">{choices.filter((key) => !isBrowserLanguage(key)).map((key) => <option key={key} value={key}>{LANGUAGE_LABEL[key]}</option>)}</optgroup>}</select>
+      {offline && <span role="status" className="text-xs leading-4 text-warn">The code server is off, so {LANGUAGE_LABEL[language]} cannot run now.</span>}
       <button type="button" onClick={reset} aria-label="Reset the code" title="Reset the code" className={`grid size-9 place-items-center rounded-lg text-soft hover:bg-raised hover:text-ink ${ring}`}><RotateCcw size={16} /></button>
       <div className="ml-auto flex gap-2">
         <button type="button" disabled={busy} onClick={() => void run()} title="Ctrl + '" className={`inline-flex h-9 items-center gap-2 rounded-lg border border-edge px-4 text-sm font-semibold text-ink hover:border-edge disabled:opacity-50 ${ring}`}><Play size={15} />Run</button>
