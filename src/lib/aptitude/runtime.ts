@@ -156,40 +156,52 @@ export async function evaluateAptitudeAnswers(questionIds: readonly string[], an
 
 export type AptitudeAttemptRow = { question_id: string; is_correct: boolean; time_spent_ms: number; created_at: string };
 
-/** Progress for every topic. `rows` must be newest first. */
-export function buildAptitudeProfile(rows: readonly AptitudeAttemptRow[], now = Date.now()) {
-  const latest: Record<string, boolean> = {};
-  const topics: Record<string, { attempts: number; right: number; tried: number; solved: number; timeMs: number }> = {};
-  const days = new Set<string>();
-  let correct = 0;
+/** What the database adds up. Questions are newest first: id, attempts, right ones, milliseconds, newest one right. */
+export type AptitudeTotals = { days: string[]; questions: Array<[id: string, attempts: number, right: number, timeMs: number, latest: boolean]> };
+
+/** The same totals from single answers, for a database without that function. `rows` must be newest first. */
+export function aptitudeTotals(rows: readonly AptitudeAttemptRow[]): AptitudeTotals {
+  const days = new Set<string>(), questions = new Map<string, AptitudeTotals["questions"][number]>();
   for (const row of rows) {
     days.add(new Date(row.created_at).toISOString().slice(0, 10));
-    if (row.is_correct) correct++;
-    const place = locateQuestion(row.question_id);
+    let question = questions.get(row.question_id);
+    if (!question) questions.set(row.question_id, question = [row.question_id, 0, 0, 0, row.is_correct]);
+    question[1]++; if (row.is_correct) question[2]++; question[3] += Number(row.time_spent_ms) || 0;
+  }
+  return { days: [...days], questions: [...questions.values()] };
+}
+
+/** Progress for every topic. */
+export function buildAptitudeProfile(totals: AptitudeTotals, now = Date.now()) {
+  const latest: Record<string, boolean> = {};
+  const topics: Record<string, { attempts: number; right: number; tried: number; solved: number; timeMs: number }> = {};
+  const days = new Set(totals.days);
+  let correct = 0, attempts = 0;
+  for (const [id, tries, right, timeMs, isRight] of totals.questions) {
+    attempts += tries; correct += right;
+    const place = locateQuestion(id);
     if (!place) continue;
     const topic = topics[place.topic.id] ||= { attempts: 0, right: 0, tried: 0, solved: 0, timeMs: 0 };
-    topic.attempts++;
-    topic.timeMs += Number(row.time_spent_ms) || 0;
-    if (row.is_correct) topic.right++;
-    if (!(row.question_id in latest)) {
-      latest[row.question_id] = row.is_correct;
-      topic.tried++;
-      if (row.is_correct) topic.solved++;
-    }
+    topic.attempts += tries;
+    topic.timeMs += Number(timeMs) || 0;
+    topic.right += right;
+    topic.tried++;
+    if (isRight) topic.solved++;
+    latest[id] = isRight;
   }
   const day = (offset: number) => new Date(now - offset * 86_400_000).toISOString().slice(0, 10);
   let streakDays = 0;
   for (let offset = days.has(day(0)) ? 0 : 1; days.has(day(offset)); offset++) streakDays++;
   const accuracy = (topicId: string) => Math.round(topics[topicId].right / topics[topicId].attempts * 100);
   return {
-    attempts: rows.length,
+    attempts,
     correct,
-    accuracy: rows.length ? Math.round(correct / rows.length * 100) : 0,
+    accuracy: attempts ? Math.round(correct / attempts * 100) : 0,
     streakDays,
     topics,
     latest,
     weakTopics: Object.keys(topics).filter((id) => topics[id].attempts >= 5 && accuracy(id) < 60).sort((a, b) => accuracy(a) - accuracy(b)).slice(0, 4),
-    lastTopicId: rows.length ? locateQuestion(rows[0].question_id)?.topic.id || null : null,
+    lastTopicId: totals.questions.length ? locateQuestion(totals.questions[0][0])?.topic.id || null : null,
   };
 }
 

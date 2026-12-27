@@ -25,7 +25,7 @@ const why = (error) => error && `${error.code ?? error.statusCode ?? error.name 
 const tables = [
   "users", "candidate_profiles", "resumes", "interview_configs", "interviews", "crisis_scenarios",
   "interview_engine_sessions", "interview_session_private", "interview_monitoring_events", "rate_limits",
-  "coding_problems", "coding_submissions", "coding_practice_submissions", "coding_practice_assessments",
+  "interview_reports", "coding_problems", "coding_submissions", "coding_practice_submissions", "coding_practice_assessments",
   "aptitude_attempts", "aptitude_bookmarks", "aptitude_assessments",
 ];
 const reads = await Promise.all(tables.map(async (table) => {
@@ -38,6 +38,8 @@ ok("visitors without an account can use none", !reads.some((read) => read.open),
 
 const totals = await server.rpc("coding_practice_totals", { p_user_id: randomUUID(), p_time_zone: "UTC" });
 ok("the progress function works", !totals.error, why(totals.error));
+const aptitude = await server.rpc("aptitude_totals", { p_user_id: randomUUID() });
+ok("the aptitude function works", Array.isArray(aptitude.data?.questions), why(aptitude.error));
 const bucket = await server.storage.getBucket("resumes");
 ok("the resumes bucket exists and is private", bucket.data?.public === false, why(bucket.error) || "it is public");
 
@@ -81,7 +83,7 @@ if (process.argv.includes("--write") && !failed) {
     ok("other people cannot add files to the folder", Boolean(intrusion.error));
     ok("nobody can save a record for someone else", Boolean((await b.client.from("resumes").insert(resume(a.id))).error));
     ok("nobody can make themselves an admin", Boolean((await a.client.from("users").update({ role: "admin" }).eq("id", a.id)).error));
-    for (const table of ["interview_engine_sessions", "coding_submissions", "coding_practice_submissions", "aptitude_attempts"]) {
+    for (const table of ["interview_engine_sessions", "interview_reports", "coding_submissions", "coding_practice_submissions", "aptitude_attempts"]) {
       const { error } = await a.client.from(table).insert({ user_id: a.id });
       ok(`nobody can invent rows in ${table}`, error?.code === "42501", why(error) || "the row was accepted");
     }

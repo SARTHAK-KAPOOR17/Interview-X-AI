@@ -5,12 +5,13 @@ import { catalogItem } from "@/lib/coding-practice/catalog";
 import { practiceDatabaseError } from "@/lib/coding-practice/database-errors";
 import { profileFromTotals, totalsFromRows, type PracticeProfileRow, type PracticeTotals } from "@/lib/coding-practice/runtime";
 import { logEvent } from "@/lib/observability/log";
+import { createReplicaClient } from "@/lib/supabase/replica";
 
 const PAGE = 1000;
 export async function GET(request: NextRequest) {
   await connection();
   return handle("load your progress", async () => {
-    const { user, admin } = await requirePracticeReader();
+    const { user, admin: main } = await requirePracticeReader(), admin = createReplicaClient() ?? main;
     let timeZone = request.nextUrl.searchParams.get("timezone") || "UTC";
     try { new Intl.DateTimeFormat("en", { timeZone }); } catch { timeZone = "UTC"; }
     // The database adds up the submissions, so the answer stays small however many there are.

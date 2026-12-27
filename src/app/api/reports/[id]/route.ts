@@ -38,7 +38,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
       catch { /* Report scores may be unavailable; session ownership is verified by the query below. */ }
     }
     const admin = createAdminClient();
-    const [{ data, error }, { data: codingRows, error: codingError }, { data: monitoringRows, error: monitoringError }] = await Promise.all([
+    const [{ data, error }, { data: codingRows, error: codingError }, { data: monitoringRows, error: monitoringError }, { data: problemData }] = await Promise.all([
       admin
         .from("interview_engine_sessions")
         .select("session_id,user_id,interview_type,source_label,status,started_at,updated_at,session_state")
@@ -55,17 +55,13 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
       admin.from("interview_monitoring_events")
         .select("event_id,event_type,elapsed_seconds,confidence,candidate_note,created_at")
         .eq("session_id", id).eq("user_id", user.id).order("created_at", { ascending: true }).limit(500),
+      admin.from("coding_problems").select("problem").eq("session_id", id).eq("user_id", user.id).maybeSingle(),
     ]);
     if (error || !data) return NextResponse.json({ error: "Interview report was not found." }, { status: 404 });
     if (codingError) console.error("[api/reports/:id] coding report lookup failed", { table: "coding_submissions", code: codingError.code || "unknown", message: codingError.message });
     if (monitoringError) console.error("[api/reports/:id] monitoring report lookup failed", { table: "interview_monitoring_events", code: monitoringError.code || "unknown", message: monitoringError.message });
     let coding = null;
     if (codingRows?.length) {
-      const { data: problemData } = await createAdminClient().from("coding_problems")
-        .select("problem")
-        .eq("problem_id", codingRows[0].problem_id)
-        .eq("user_id", user.id)
-        .maybeSingle();
       const stored = problemData?.problem as { title?: string; difficulty?: string; questions?: Array<{ title?: string; difficulty?: string }> } | undefined;
       const questions = [0, 1].map((questionIndex) => {
         const row = codingRows.find((item) => Number(item.question_index || 0) === questionIndex) || null;
