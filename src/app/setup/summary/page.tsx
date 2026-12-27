@@ -1,5 +1,6 @@
 "use client";
 
+import { Busy } from "@/components/ui/Skeleton";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -136,72 +137,71 @@ export default function InterviewSummaryPage() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
         {/* Header */}
         <div className="text-center space-y-3">
-          <Badge variant="cyanOnLight">STEP 6 OF 6: REVIEW AND START</Badge>
-          <h1 className="text-3xl font-extrabold text-slate-900">Review your interview</h1>
-          <p className="text-sm text-slate-600 max-w-2xl mx-auto">
+          <h1 className="text-3xl font-extrabold text-ink">Review your interview</h1>
+          <p className="text-sm text-soft max-w-2xl mx-auto">
             Check your choices, then enter the interview room.
           </p>
         </div>
 
         {/* Configuration Overview Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-4 rounded-2xl bg-[#090f24] border border-cyan-500/30 space-y-1">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-mono">
-              <span>TARGET ROLE</span>
-              <Link href="/setup/role" className="text-cyan-400 hover:underline">Edit</Link>
+          <div className="p-4 rounded-2xl bg-panel border border-beam/40 space-y-1">
+            <div className="flex items-center justify-between text-faint text-xs font-mono">
+              <span>Role</span>
+              <Link href="/setup/role" className="text-beam hover:underline">Edit</Link>
             </div>
-            <div className="text-base font-bold text-white truncate">{selectedRole.title}</div>
-            <div className="text-xs text-cyan-300 font-mono">{selectedRole.track}</div>
+            <div className="text-base font-bold text-ink truncate">{selectedRole.title}</div>
+            <div className="text-xs text-beam font-mono">{selectedRole.track}</div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#090f24] border border-cyan-500/30 space-y-1">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-mono">
-              <span>EXPERIENCE</span>
-              <Link href="/setup/experience" className="text-cyan-400 hover:underline">Edit</Link>
+          <div className="p-4 rounded-2xl bg-panel border border-beam/40 space-y-1">
+            <div className="flex items-center justify-between text-faint text-xs font-mono">
+              <span>Experience</span>
+              <Link href="/setup/experience" className="text-beam hover:underline">Edit</Link>
             </div>
-            <div className="text-base font-bold text-white truncate">{selectedExperience.title}</div>
-            <div className="text-xs text-cyan-300 font-mono">{selectedExperience.years}</div>
+            <div className="text-base font-bold text-ink truncate">{selectedExperience.title}</div>
+            <div className="text-xs text-beam font-mono">{selectedExperience.years}</div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#090f24] border border-cyan-500/30 space-y-1">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-mono">
-              <span>TARGET PACKAGE</span>
-              <Link href="/setup/package" className="text-cyan-400 hover:underline">Edit</Link>
+          <div className="p-4 rounded-2xl bg-panel border border-beam/40 space-y-1">
+            <div className="flex items-center justify-between text-faint text-xs font-mono">
+              <span>Package</span>
+              <Link href="/setup/package" className="text-beam hover:underline">Edit</Link>
             </div>
-            <div className="text-base font-bold text-white font-mono">{selectedSalary.bracket}</div>
-            <div className="text-xs text-slate-400">{selectedInterviewMode === "system-design" ? "System design" : "Technical"} · {selectedDifficulty}</div>
+            <div className="text-base font-bold text-ink font-mono">{selectedSalary.bracket}</div>
+            <div className="text-xs text-faint">{selectedInterviewMode === "system-design" ? "System design" : "Technical"} · {selectedDifficulty}</div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#090f24] border border-cyan-500/30 space-y-1">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-mono">
-              <span>DURATION</span>
-              <Link href="/setup/duration" className="text-cyan-400 hover:underline">Edit</Link>
+          <div className="p-4 rounded-2xl bg-panel border border-beam/40 space-y-1">
+            <div className="flex items-center justify-between text-faint text-xs font-mono">
+              <span>Duration</span>
+              <Link href="/setup/duration" className="text-beam hover:underline">Edit</Link>
             </div>
-            <div className="text-base font-bold text-white font-mono">{selectedDuration.minutes} Minutes</div>
+            <div className="text-base font-bold text-ink font-mono">{selectedDuration.minutes} Minutes</div>
           </div>
         </div>
 
         {/* Stages of the interview */}
-        <Card className="border-cyan-500/40">
+        <Card className="border-beam/40">
           <CardHeader>
             <CardTitle className="text-lg">Stages</CardTitle>
             <CardDescription>The time for each stage is a guide. The questions follow your answers.</CardDescription>
           </CardHeader>
           <CardContent>
             {activePlan?.rounds.length ? (
-              <ol className="divide-y divide-slate-800">
+              <ol className="divide-y divide-line">
                 {activePlan.rounds.map((round) => (
                   <li key={round.id} className="flex items-baseline justify-between gap-4 py-3 text-sm">
                     <span>
-                      <span className="font-semibold text-white">{round.name}</span>
-                      <span className="block text-slate-300">{round.expectedConcepts.slice(0, 4).join(", ")}</span>
+                      <span className="font-semibold text-ink">{round.name}</span>
+                      <span className="block text-soft">{round.expectedConcepts.slice(0, 4).join(", ")}</span>
                     </span>
-                    <span className="shrink-0 tabular-nums text-slate-300">{round.duration} min</span>
+                    <span className="shrink-0 tabular-nums text-soft">{round.duration} min</span>
                   </li>
                 ))}
               </ol>
             ) : (
-              <p role="status" className="text-sm text-slate-300">
+              <p role="status" className="text-sm text-soft">
                 {isGeneratingPlan ? "Preparing the stages. This can take a few seconds." : "The stages could not be loaded. You can still start the interview."}
               </p>
             )}
@@ -214,7 +214,7 @@ export default function InterviewSummaryPage() {
               <CardTitle className="text-lg">Your interviewer</CardTitle>
               <CardDescription>One AI interviewer speaks with you for the whole interview.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3 text-sm leading-6 text-slate-300">
+            <CardContent className="space-y-3 text-sm leading-6 text-soft">
               <p>Your first question is at level {firstLevel} of {LEVELS.length}, {LEVELS[firstLevel - 1].name}. Good answers make the next question harder, and weak ones make it easier.</p>
               <p>Your browser asks for the camera and microphone in the interview room.</p>
             </CardContent>
@@ -227,11 +227,11 @@ export default function InterviewSummaryPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               <Button variant="outline" size="sm" onClick={handleTestGemini} disabled={isTestingGemini}>
-                <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${isTestingGemini ? "animate-spin" : ""}`} />
+                {isTestingGemini ? <Busy className="mr-1.5" /> : <RefreshCw className="w-3.5 h-3.5 mr-1.5" />}
                 {isTestingGemini ? "Checking..." : "Check connection"}
               </Button>
               {geminiTestResult && (
-                <p role="status" className={`text-sm leading-6 ${geminiTestResult.success ? "text-emerald-300" : "text-rose-300"}`}>
+                <p role="status" className={`text-sm leading-6 ${geminiTestResult.success ? "text-good" : "text-bad"}`}>
                   {geminiTestResult.success
                     ? `Gemini answered${geminiTestResult.latencyMs ? ` in ${(geminiTestResult.latencyMs / 1000).toFixed(1)} seconds` : ""}.`
                     : geminiTestResult.error?.message || "Gemini did not answer. Please try again."}
@@ -242,12 +242,12 @@ export default function InterviewSummaryPage() {
         </div>
 
         {/* Big Launch Button */}
-        <div className="p-6 rounded-2xl bg-gradient-to-r from-cyan-950 via-blue-950 to-violet-950 border border-cyan-500/40 text-center space-y-4 shadow-2xl">
+        <div className="p-6 rounded-2xl bg-panel border border-lamp/40 text-center space-y-4 shadow-2xl">
           <div className="space-y-1">
-            <h3 className="text-xl font-bold text-white">Your {selectedInterviewMode === "system-design" ? "System Design" : "Technical"} Interview Is Ready</h3>
+            <h3 className="text-xl font-bold text-ink">Your {selectedInterviewMode === "system-design" ? "System Design" : "Technical"} Interview Is Ready</h3>
           </div>
 
-          {launchError && <p role="alert" className="mx-auto max-w-2xl rounded-lg border border-rose-400/30 bg-rose-950/50 px-4 py-3 text-sm text-rose-200">{launchError}</p>}
+          {launchError && <p role="alert" className="mx-auto max-w-2xl rounded-lg border border-bad/40 bg-bad/12 px-4 py-3 text-sm text-bad">{launchError}</p>}
 
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
             <Link href="/setup/duration">
@@ -258,18 +258,18 @@ export default function InterviewSummaryPage() {
             <Button
               variant="gradient"
               size="lg"
-              className="h-13 px-10 text-base shadow-xl shadow-cyan-500/30"
+              className="h-13 px-10 text-base shadow-xl "
               onClick={handleLaunch}
               disabled={isLaunching}
             >
               {isLaunching ? (
                 <span className="flex items-center gap-2">
-                  <span className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
+                  <Busy />
                   Starting your interview...
                 </span>
               ) : (
                 <span className="flex items-center gap-2">
-                  <Video className="w-5 h-5 text-cyan-200" />
+                  <Video className="w-5 h-5" />
                   Enter the interview room
                 </span>
               )}

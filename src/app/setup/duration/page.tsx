@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useInterview, INTERVIEW_DURATIONS, InterviewDuration } from "@/context/InterviewContext";
 import SetupStepper from "@/components/SetupStepper";
+import { choice } from "@/components/ui/choice";
 import {
   Clock,
   CheckCircle2,
@@ -30,9 +31,8 @@ export default function DurationSelectionPage() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
         {/* Header */}
         <div className="text-center space-y-3">
-          <Badge variant="cyanOnLight">STEP 5 OF 6: FORMAT & PACING</Badge>
-          <h1 className="text-3xl font-extrabold text-slate-900">Interview Duration & Simulation Scope</h1>
-          <p className="text-sm text-slate-600 max-w-2xl mx-auto">
+          <h1 className="text-3xl font-extrabold text-ink">Interview Duration & Simulation Scope</h1>
+          <p className="text-sm text-soft max-w-2xl mx-auto">
             Choose how long you want to practise, from 20 to 60 minutes.
           </p>
         </div>
@@ -44,51 +44,51 @@ export default function DurationSelectionPage() {
             return (
               <div
                 key={dur.id}
-                onClick={() => setSelectedDuration(dur)}
+                {...choice(isSelected, () => setSelectedDuration(dur))}
                 className={`cursor-pointer rounded-2xl p-6 transition-all duration-300 border relative ${
                   isSelected
-                    ? "bg-[#0b142f] border-cyan-400 shadow-xl shadow-cyan-500/20 ring-1 ring-cyan-400/50"
-                    : "bg-[#080d1e] border-slate-800 hover:border-slate-700 hover:bg-[#091024]"
+                    ? "bg-panel border-beam shadow-xl ring-1 ring-beam/40"
+                    : "bg-panel border-line hover:border-line hover:bg-panel"
                 }`}
               >
                 <div className="flex items-start justify-between gap-4 mb-3">
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-sm font-mono font-bold text-cyan-400 flex items-center gap-1">
+                      <span className="text-sm font-mono font-bold text-beam flex items-center gap-1">
                         <Clock className="w-4 h-4" />
                         {dur.minutes} Minutes
                       </span>
-                      <Badge variant={isSelected ? "cyan" : "default"}>{dur.format}</Badge>
+                      <Badge variant={isSelected ? "beam" : "default"}>{dur.format}</Badge>
                     </div>
-                    <h3 className="text-xl font-bold text-white">{dur.title}</h3>
+                    <h3 className="text-xl font-bold text-ink">{dur.title}</h3>
                   </div>
 
                   <div
                     className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                       isSelected
-                        ? "bg-cyan-500 text-slate-950 font-bold"
-                        : "border border-slate-700 text-transparent"
+                        ? "bg-lamp text-night font-bold"
+                        : "border border-line text-transparent"
                     }`}
                   >
                     <CheckCircle2 className="w-4 h-4" />
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-300 leading-relaxed mb-4">{dur.description}</p>
+                <p className="text-xs text-soft leading-relaxed mb-4">{dur.description}</p>
 
                 {/* Stage Breakdown Timeline */}
-                <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800/80 space-y-2">
-                  <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">
+                <div className="p-3.5 rounded-xl bg-panel/80 border border-line space-y-2">
+                  <span className="text-[10px] font-mono text-faint block">
                     Session Distribution
                   </span>
                   <div className="space-y-1.5">
                     {dur.breakdown.map((stage, idx) => (
-                      <div key={idx} className="flex items-center justify-between text-xs text-slate-300">
+                      <div key={idx} className="flex items-center justify-between text-xs text-soft">
                         <span className="flex items-center gap-1.5">
-                          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-beam" />
                           {stage.stage}
                         </span>
-                        <span className="font-mono text-cyan-300 text-[11px] font-semibold">
+                        <span className="font-mono text-beam text-[11px] font-semibold">
                           {stage.duration}
                         </span>
                       </div>
@@ -101,9 +101,9 @@ export default function DurationSelectionPage() {
         </div>
 
         {/* Navigation Buttons */}
-        <div className="flex items-center justify-between pt-6 border-t border-slate-300">
+        <div className="flex items-center justify-between pt-6 border-t border-edge">
           <Link href="/setup/package">
-            <Button variant="ghostOnLight" size="md">
+            <Button variant="ghost" size="md">
               <ArrowLeft className="w-4 h-4 mr-1.5" /> Back to Salary
             </Button>
           </Link>

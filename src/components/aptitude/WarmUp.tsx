@@ -1,5 +1,6 @@
 "use client";
 
+import { QuestionSkeleton } from "@/components/ui/Skeleton";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { RefreshCw } from "lucide-react";
@@ -37,13 +38,13 @@ export default function WarmUp() {
   };
 
   const topic = question && topicById(question.topicId);
-  return <section aria-label="Warm-up question" className="rounded-3xl bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,.06),0_24px_60px_-32px_rgba(37,99,235,.45)] sm:p-8">
+  return <section aria-label="Warm-up question" className="rounded-3xl bg-panel p-6 shadow-xl shadow-shade sm:p-8">
     <div className="mb-4 flex items-center justify-between gap-3 text-sm">
-      <p className="text-slate-600">Warm up{topic && <> with <Link href={`/aptitude/practice?topic=${topic.id}`} className="font-semibold text-blue-700 hover:underline">{topic.name}</Link></>}</p>
-      <button type="button" onClick={() => setTurn((value) => value + 1)} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950"><RefreshCw size={14} />Another one</button>
+      <p className="text-soft">Warm up{topic && <> with <Link href={`/aptitude/practice?topic=${topic.id}`} className="font-semibold text-beam hover:underline">{topic.name}</Link></>}</p>
+      <button type="button" onClick={() => setTurn((value) => value + 1)} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 font-medium text-soft hover:bg-raised hover:text-ink"><RefreshCw size={14} />Another one</button>
     </div>
-    {error && <p role="alert" className="mb-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p>}
-    {question ? <QuestionCard question={question} selected={selected} answer={answer} disabled={selected !== null} onSelect={(option) => void choose(option)} /> : !error && <div className="grid animate-pulse gap-3" aria-hidden><div className="h-6 w-3/4 rounded bg-slate-100" />{[0, 1, 2, 3].map((row) => <div key={row} className="h-14 rounded-xl bg-slate-100" />)}</div>}
+    {error && <p role="alert" className="mb-4 rounded-lg bg-bad/12 px-3 py-2 text-sm text-bad">{error}</p>}
+    {question ? <QuestionCard question={question} selected={selected} answer={answer} disabled={selected !== null} onSelect={(option) => void choose(option)} /> : !error && <QuestionSkeleton />}
     {answer && question && <Solution answer={answer} correct={selected === answer.correctOption} />}
   </section>;
 }

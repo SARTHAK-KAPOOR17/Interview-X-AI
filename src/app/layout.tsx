@@ -1,28 +1,35 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { InterviewProvider } from "@/context/InterviewContext";
 import AppChrome from "@/components/AppChrome";
+import { THEME_SCRIPT } from "@/components/theme-script";
+
+// The width axis gives the headlines their wide film-title shape.
+const mona = localFont({
+  src: "./fonts/mona-sans.woff2",
+  variable: "--font-mona",
+  weight: "200 900",
+  declarations: [{ prop: "font-stretch", value: "75% 125%" }],
+  display: "swap",
+});
 
 export const metadata: Metadata = {
-  title: "InterviewX AI - Advanced Adversarial Engineering Interview Simulator",
-  description:
-    "Next-generation AI interview preparation with live video rooms, P0 engineering crisis simulations, and forensic Resume Truth Map analysis.",
+  title: { default: "InterviewX AI: practise interviews out loud", template: "%s | InterviewX AI" },
+  description: "Practise technical interviews with an AI interviewer that asks about your resume, listens to your answers and shows you what to improve.",
 };
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="h-full">
-      <body className="min-h-full flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900">
+    // The script below sets the theme before React starts, so <html> differs from what the server sent.
+    <html lang="en" data-theme="light" suppressHydrationWarning className={`h-full ${mona.variable}`}>
+      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
+      <body className="flex min-h-full flex-col font-sans antialiased selection:bg-lamp selection:text-night">
         <AuthProvider>
           <InterviewProvider>
-            <div className="flex min-h-screen flex-col bg-slate-50">
-              <AppChrome>{children}</AppChrome>
-            </div>
+            <AppChrome>{children}</AppChrome>
           </InterviewProvider>
         </AuthProvider>
       </body>

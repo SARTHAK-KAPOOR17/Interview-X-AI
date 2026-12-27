@@ -6,6 +6,8 @@ InterviewX AI is a web app for practising technical interviews. A voice intervie
 
 ![InterviewX AI landing page](docs/screenshots/landing.png)
 
+![The same page in the dark theme](docs/screenshots/landing-dark.png)
+
 ## Contents
 
 [Features](#features) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Getting started](#getting-started) · [Configuration](#configuration) · [Testing](#testing) · [Project structure](#project-structure) · [Deployment](#deployment)
@@ -18,6 +20,7 @@ InterviewX AI is a web app for practising technical interviews. A voice intervie
 | **Resume or role based** | Upload a PDF or DOCX resume, or choose from 10 engineering roles. |
 | **Coding practice** | 2,000 problems across 34 topics with an in-browser editor. JavaScript, TypeScript and Python run in your browser; other languages run through Judge0. |
 | **Aptitude practice** | 10,463 questions in 89 topics, each with a worked answer, plus timed tests. |
+| **Light and dark** | White by default, with a dark theme one tap away. Text contrast is tested in both, and the app works by keyboard and with reduced motion. |
 | **System design** | A dedicated interview covering requirements, estimation, scaling and trade-offs. |
 | **Crisis simulator** | 9 simulated production incidents with a terminal, telemetry and a scored decision. |
 | **Assessment** | A full report with evidence for each score, a replay of the conversation, a resume truth map that compares your resume skills with your answers, and a practice roadmap. |

@@ -1,29 +1,45 @@
 import Link from "next/link";
-import { ArrowRight, BriefcaseBusiness, FileText, MessageSquareText } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import Takes from "@/components/landing/Takes";
+import { topicCounts } from "@/lib/aptitude/runtime";
+import { CATALOG } from "@/lib/coding-practice/catalog";
 
-const interviewOptions = [
-  { icon: FileText, title: "Resume-based practice", description: "Use your own resume so the interview can ask about your projects and skills." },
-  { icon: BriefcaseBusiness, title: "Role-based practice", description: "Choose a job role, experience level and target package to shape your questions." },
-  { icon: MessageSquareText, title: "A focused interview", description: "Speak or type your answers, then review feedback from the session." },
+const steps = [
+  { title: "Bring a resume or pick a role", text: "The first question comes from your own projects, or from the job you are aiming for." },
+  { title: "Talk, like you would on the day", text: "Answer by voice or by typing. A short answer gets a follow-up question. A strong one gets a harder question." },
+  { title: "Read what your answers showed", text: "Your report quotes what you said, names what was missing and turns it into a list of things to practise." },
 ];
 
 export default function LandingPage() {
-  return <div className="mx-auto max-w-7xl px-4 pb-20 pt-14 sm:px-6 sm:pt-20 lg:px-8">
-    <section className="grid items-center gap-12 py-8 lg:grid-cols-[1.05fr_.95fr] lg:gap-16 lg:py-16">
-      <div>
-        <span className="inline-flex items-center rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">Interview practice, built around you</span>
-        <h1 className="mt-6 max-w-2xl text-4xl font-bold tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">Prepare for your next interview with <span className="text-blue-600">clear, useful practice.</span></h1>
-        <p className="mt-5 max-w-xl text-base leading-7 text-slate-600">Practice with questions tailored to your resume or the role you want. Answer by voice or text, and review your interview report when you finish.</p>
-        <div className="mt-8 flex flex-wrap gap-3"><Link href="/setup" className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">Start an interview <ArrowRight size={16} /></Link><Link href="/dashboard" className="rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">View dashboard</Link></div>
+  const questions = Object.values(topicCounts()).reduce((sum, topic) => sum + topic.total, 0);
+  const rooms = [
+    { href: "/coding-practice", title: "Coding", text: `${CATALOG.length} problems that run against real tests in JavaScript, TypeScript or Python, plus timed sets.` },
+    { href: "/aptitude", title: "Aptitude", text: `${questions.toLocaleString("en")} questions on numbers, logic and language, with every solution explained.` },
+    { href: "/system-design", title: "System design", text: "Draw your architecture on a board while the interviewer questions your choices." },
+    { href: "/interview/crisis-simulation", title: "Outage drill", text: "The site is down and the clock runs. Find the cause and decide what to do first." },
+  ];
+  return <>
+    <div className="mx-auto max-w-7xl px-4 pb-10 pt-10 sm:px-6 lg:px-8 lg:pt-14">
+      <h1 className="text-[clamp(3.2rem,15.5vw,7rem)] font-extrabold leading-[.92] lg:whitespace-nowrap lg:text-[min(8vw,8rem)]">Practise out loud</h1>
+      <div className="mt-7 flex flex-col gap-7 lg:mt-8 lg:flex-row lg:items-center lg:justify-between">
+        <p className="max-w-2xl text-lg leading-8 text-soft sm:text-xl">An AI interviewer reads your resume, asks about it and listens to your answers. Afterwards you see what to fix before the real one.</p>
+        <Link href="/setup" className="sets-off inline-flex h-16 shrink-0 items-center justify-center gap-3 rounded-2xl bg-lamp px-9 text-xl font-bold text-night hover:bg-lamp-bright">Start an interview <ArrowRight size={22} aria-hidden /></Link>
       </div>
-      <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-4"><div><p className="text-xs font-semibold uppercase tracking-wider text-blue-600">Interview preview</p><h2 className="mt-1 text-lg font-semibold text-slate-900">Your practice session</h2></div><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">Ready when you are</span></div>
-        <div className="mt-6 rounded-2xl bg-slate-50 p-5 sm:p-7"><div className="flex items-start gap-4"><div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-blue-100 text-blue-700"><MessageSquareText size={21} /></div><div><p className="text-xs font-medium text-slate-500">AI interviewer</p><p className="mt-2 text-base leading-7 text-slate-800">“Tell me about a project you built and a technical decision you made along the way.”</p></div></div></div>
-        <div className="mt-5 flex items-center gap-3 text-xs text-slate-500"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Voice and text answers are available in the interview room</div>
-      </div>
+      <div className="mt-10 border-t border-line pt-8 lg:mt-12"><Takes /></div>
+    </div>
+    <section className="mx-auto max-w-7xl px-4 pb-20 pt-24 sm:px-6 lg:px-8" aria-labelledby="how">
+      <h2 id="how" className="font-display max-w-2xl text-3xl font-bold sm:text-5xl">Say it badly here, not there</h2>
+      <ol className="mt-12 grid gap-10 lg:grid-cols-3 lg:gap-14">{steps.map((step, index) => <li key={step.title}>
+        <span className="font-display text-5xl font-extrabold text-flame" aria-hidden>{index + 1}</span>
+        <h3 className="mt-4 text-xl font-semibold">{step.title}</h3><p className="mt-2 leading-7 text-soft">{step.text}</p></li>)}</ol>
     </section>
-    <section className="grid gap-4 border-t border-slate-200 pt-10 md:grid-cols-3">
-      {interviewOptions.map(({ icon: Icon, title, description }) => <article key={title} className="rounded-2xl border border-slate-200 bg-white p-5"><span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-50 text-blue-700"><Icon size={19} /></span><h2 className="mt-4 text-base font-semibold text-slate-900">{title}</h2><p className="mt-2 text-sm leading-6 text-slate-600">{description}</p></article>)}
+    <section className="mx-auto max-w-7xl px-4 pb-28 sm:px-6 lg:px-8" aria-labelledby="rooms">
+      <h2 id="rooms" className="font-display text-3xl font-bold sm:text-5xl">Other rooms to practise in</h2>
+      <ul className="mt-10 border-t border-line">{rooms.map((room) => <li key={room.href} className="border-b border-line">
+        <Link href={room.href} className="group grid gap-2 py-7 sm:grid-cols-[1fr_1.4fr] sm:items-baseline">
+          <span className="font-display text-2xl font-bold transition-[color,translate] duration-300 ease-glide group-hover:translate-x-3 group-hover:text-flame group-focus-visible:text-flame sm:text-3xl">{room.title}</span>
+          <span className="max-w-xl leading-7 text-soft">{room.text}</span>
+        </Link></li>)}</ul>
     </section>
-  </div>;
+  </>;
 }

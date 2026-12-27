@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/Skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import AssessmentPage from "@/components/aptitude/AssessmentPage";
@@ -7,7 +8,7 @@ export const metadata: Metadata = { title: "Timed aptitude test | InterviewX AI"
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
 export default function Page({ searchParams }: { searchParams: Search }) {
-  return <Suspense fallback={<div className="min-h-[70vh]" />}><Content searchParams={searchParams} /></Suspense>;
+  return <Suspense fallback={<PageSkeleton label="Loading your test" />}><Content searchParams={searchParams} /></Suspense>;
 }
 
 async function Content({ searchParams }: { searchParams: Search }) {

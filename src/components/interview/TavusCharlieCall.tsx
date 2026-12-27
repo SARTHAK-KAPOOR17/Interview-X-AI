@@ -1,8 +1,9 @@
 "use client";
 
+import { Busy } from "@/components/ui/Skeleton";
 import Script from "next/script";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { Camera, CameraOff, LoaderCircle, Mic, MicOff, PhoneOff, RotateCcw, Wifi, WifiOff } from "lucide-react";
+import { Camera, CameraOff, Mic, MicOff, PhoneOff, RotateCcw, Wifi, WifiOff } from "lucide-react";
 
 const DAILY_SDK = "https://unpkg.com/@daily-co/daily-js@latest";
 const MAX_CALL_SECONDS = 300;
@@ -328,7 +329,7 @@ const TavusCharlieCall = forwardRef<TavusCharlieHandle, TavusCharlieCallProps>(f
   };
 
   return (
-    <div className="flex h-full min-h-64 flex-col bg-slate-950 text-white">
+    <div className="flex h-full min-h-64 flex-col bg-well text-ink">
       <Script src={DAILY_SDK} strategy="afterInteractive" onReady={() => {
         if (!window.DailyIframe && !window.Daily) {
           setError("The Daily video call SDK loaded without its browser API. Reload the interview room and try again.");
@@ -337,36 +338,36 @@ const TavusCharlieCall = forwardRef<TavusCharlieHandle, TavusCharlieCallProps>(f
         }
         setSdkReady(true);
       }} onError={() => { setError("Daily call tools could not load. Check your network and reload the interview room."); setState("error"); }} />
-      <div className="flex min-h-11 items-center justify-between gap-3 border-b border-white/10 bg-slate-900 px-4 py-2">
-        <span className="flex min-w-0 items-center gap-2 text-sm font-medium"><span className={`h-2 w-2 shrink-0 rounded-full ${state === "connected" ? "bg-emerald-400" : state === "error" ? "bg-red-400" : "bg-amber-300"}`} /><span className="truncate">{stateLabel[state]}</span></span>
-        <span className="shrink-0 rounded-md bg-amber-400/15 px-2.5 py-1 text-xs font-semibold tabular-nums text-amber-100">{timerLabel(callSeconds)} / 05:00</span>
+      <div className="flex min-h-11 items-center justify-between gap-3 border-b border-line bg-panel px-4 py-2">
+        <span className="flex min-w-0 items-center gap-2 text-sm font-medium"><span className={`h-2 w-2 shrink-0 rounded-full ${state === "connected" ? "bg-good" : state === "error" ? "bg-bad" : "bg-warn"}`} /><span className="truncate">{stateLabel[state]}</span></span>
+        <span className="shrink-0 rounded-md bg-warn/12 px-2.5 py-1 text-xs font-semibold tabular-nums text-warn">{timerLabel(callSeconds)} / 05:00</span>
       </div>
 
-      <div className="relative min-h-0 flex-1 overflow-hidden bg-slate-900">
+      <div className="relative min-h-0 flex-1 overflow-hidden bg-panel">
         <video ref={remoteVideoRef} autoPlay playsInline className={`h-full w-full object-cover ${remoteVideoTrack ? "" : "hidden"}`} />
         <audio ref={remoteAudioRef} autoPlay className="hidden" />
-        {!remoteVideoTrack && <div className="absolute inset-0 grid place-items-center bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 p-5 text-center">
+        {!remoteVideoTrack && <div className="absolute inset-0 grid place-items-center bg-well p-5 text-center">
           <div className="max-w-md">
-            {state === "checking" || state === "creating" || state === "connecting" ? <LoaderCircle size={34} className="mx-auto animate-spin text-blue-300" /> : state === "ended" ? <WifiOff size={34} className="mx-auto text-slate-400" /> : state === "error" ? <WifiOff size={34} className="mx-auto text-red-300" /> : <Wifi size={34} className="mx-auto text-blue-300" />}
+            {state === "checking" || state === "creating" || state === "connecting" ? <Busy className="mx-auto h-8" /> : state === "ended" ? <WifiOff size={34} className="mx-auto text-faint" /> : state === "error" ? <WifiOff size={34} className="mx-auto text-bad" /> : <Wifi size={34} className="mx-auto text-beam" />}
             <p className="mt-3 text-base font-semibold">{state === "ready" || state === "loading" ? "Meet Charlie" : stateLabel[state]}</p>
-            {state === "ready" && <p className="mt-1 text-sm text-slate-300">Start the Tavus PAL conversation. Camera and microphone permissions will be checked first.</p>}
-            {state === "ended" && <p className="mt-1 text-sm text-slate-300">This interview will not automatically restart Charlie.</p>}
-            {(state === "ready" || state === "error") && !everCreatedRef.current && <button type="button" onClick={() => void startConversation()} disabled={!sdkReady} className="mt-5 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-500 disabled:opacity-50"><RotateCcw size={15} />{state === "error" ? "Retry connection" : "Start conversation with Charlie"}</button>}
+            {state === "ready" && <p className="mt-1 text-sm text-soft">Start the Tavus PAL conversation. Camera and microphone permissions will be checked first.</p>}
+            {state === "ended" && <p className="mt-1 text-sm text-soft">This interview will not automatically restart Charlie.</p>}
+            {(state === "ready" || state === "error") && !everCreatedRef.current && <button type="button" onClick={() => void startConversation()} disabled={!sdkReady} className="mt-5 inline-flex items-center gap-2 rounded-lg bg-lamp px-5 py-3 text-sm font-semibold text-night hover:bg-lamp-bright disabled:opacity-50"><RotateCcw size={15} />{state === "error" ? "Retry connection" : "Start conversation with Charlie"}</button>}
           </div>
         </div>}
-        {localVideoTrack && <div className="absolute bottom-3 right-3 h-24 w-36 overflow-hidden rounded-xl border border-white/40 bg-slate-800 shadow-lg sm:h-32 sm:w-48"><video ref={localVideoRef} autoPlay muted playsInline className="h-full w-full -scale-x-100 object-cover" /><span className="absolute bottom-1.5 left-2 rounded bg-black/50 px-1.5 py-0.5 text-[10px]">You</span></div>}
+        {localVideoTrack && <div className="absolute bottom-3 right-3 h-24 w-36 overflow-hidden rounded-xl border border-white/40 bg-raised shadow-lg sm:h-32 sm:w-48"><video ref={localVideoRef} autoPlay muted playsInline className="h-full w-full -scale-x-100 object-cover" /><span className="absolute bottom-1.5 left-2 rounded bg-black/50 px-1.5 py-0.5 text-[10px]">You</span></div>}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-slate-900 px-4 py-3">
-        <p className="text-xs text-slate-300">Five-minute Tavus demo · Tavus owns live video and voice</p>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-panel px-4 py-3">
+        <p className="text-xs text-soft">Five-minute Tavus demo · Tavus owns live video and voice</p>
         {state === "connected" && <div className="flex items-center gap-2">
-          <button type="button" onClick={() => void toggleMicrophone()} className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 px-3 py-2 text-xs font-medium hover:bg-white/10">{microphoneEnabled ? <Mic size={14} /> : <MicOff size={14} />}{microphoneEnabled ? "Mic on" : "Mic off"}</button>
-          <button type="button" onClick={() => void toggleCamera()} className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 px-3 py-2 text-xs font-medium hover:bg-white/10">{cameraEnabled ? <Camera size={14} /> : <CameraOff size={14} />}{cameraEnabled ? "Camera on" : "Camera off"}</button>
-          <button type="button" onClick={() => void finish("ended")} className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold hover:bg-red-500"><PhoneOff size={14} />End conversation</button>
+          <button type="button" onClick={() => void toggleMicrophone()} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-medium hover:bg-line">{microphoneEnabled ? <Mic size={14} /> : <MicOff size={14} />}{microphoneEnabled ? "Mic on" : "Mic off"}</button>
+          <button type="button" onClick={() => void toggleCamera()} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-xs font-medium hover:bg-line">{cameraEnabled ? <Camera size={14} /> : <CameraOff size={14} />}{cameraEnabled ? "Camera on" : "Camera off"}</button>
+          <button type="button" onClick={() => void finish("ended")} className="inline-flex items-center gap-1.5 rounded-lg bg-bad px-3 py-2 text-xs font-semibold hover:bg-bad"><PhoneOff size={14} />End conversation</button>
         </div>}
-        {state === "error" && everCreatedRef.current && <button type="button" onClick={() => void finish("ended")} className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold hover:bg-red-500"><PhoneOff size={14} />End conversation</button>}
+        {state === "error" && everCreatedRef.current && <button type="button" onClick={() => void finish("ended")} className="inline-flex items-center gap-1.5 rounded-lg bg-bad px-3 py-2 text-xs font-semibold hover:bg-bad"><PhoneOff size={14} />End conversation</button>}
       </div>
-      {error && <p role="alert" className="border-t border-red-500/40 bg-red-950 px-4 py-2.5 text-sm text-red-100">{error}</p>}
+      {error && <p role="alert" className="border-t border-bad/40 bg-bad/12 px-4 py-2.5 text-sm text-bad">{error}</p>}
     </div>
   );
 });

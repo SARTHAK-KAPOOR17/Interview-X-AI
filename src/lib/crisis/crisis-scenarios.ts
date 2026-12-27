@@ -85,7 +85,7 @@ export const CRISIS_SCENARIOS: Record<string, CrisisScenario> = {
       "[14:22:01] PAGERDUTY ALERT: P0 - core-payments thread pool starvation in us-east-1a",
       "[14:22:04] 504 GATEWAY TIMEOUT rate spiked to 38.6% on ingress envoy proxy",
       "[14:22:08] DB Pool connection count: 2000/2000 exhausted. Threads waiting in queue: 8,421",
-      "[14:22:15] AI INCIDENT COMMANDER: 'Alex, payment settlement is dropping $14k every 10 seconds. Identify root cause and mitigate immediately.'",
+      "[14:22:15] AI INCIDENT COMMANDER: 'Payment settlement is dropping $14k every 10 seconds. Identify root cause and mitigate immediately.'",
     ],
     investigationTools: [
       {
@@ -316,7 +316,7 @@ export const CRISIS_SCENARIOS: Record<string, CrisisScenario> = {
       "[09:18:05] Redis Cluster failover initiated; Sentinel consensus election pending",
       "[09:18:12] Cache hit ratio plummeted from 98.4% to 0.2%",
       "[09:18:19] Database QPS spiked from 850 QPS to 84,200 QPS (Thundering Herd)",
-      "[09:18:25] AI INCIDENT COMMANDER: 'Alex, the cache is down and the database cannot sustain 85k QPS. What is your stabilization strategy before bringing cache back up?'",
+      "[09:18:25] AI INCIDENT COMMANDER: 'The cache is down and the database cannot sustain 85k QPS. What is your stabilization strategy before bringing cache back up?'",
     ],
     investigationTools: [
       {
@@ -423,7 +423,7 @@ export const CRISIS_SCENARIOS: Record<string, CrisisScenario> = {
       "[16:40:10] Kafka consumer `order-processing-group` experiencing consumer group rebalance loops",
       "[16:40:18] Duplicate key check missing: `INSERT INTO orders` lacks unique constraint on `(user_id, idempotency_key)`",
       "[16:40:24] Stripe API webhook processing concurrent events for same checkout token",
-      "[16:40:30] AI INCIDENT COMMANDER: 'Alex, money is leaking rapidly. Pause duplicate charges immediately, secure idempotency, and prepare refund reconciliation.'",
+      "[16:40:30] AI INCIDENT COMMANDER: 'Money is leaking rapidly. Pause duplicate charges immediately, secure idempotency, and prepare refund reconciliation.'",
     ],
     investigationTools: [
       {

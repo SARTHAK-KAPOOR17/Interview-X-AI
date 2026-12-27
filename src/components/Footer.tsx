@@ -1,10 +1,11 @@
 import Link from "next/link";
 
 export default function Footer() {
-  return <footer className="border-t border-slate-200 bg-white">
-    <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-      <span>InterviewX AI · Practice with purpose.</span>
-      <div className="flex gap-4"><Link href="/setup" className="hover:text-blue-700">Start an interview</Link><Link href="/reports" className="hover:text-blue-700">Your reports</Link></div>
+  return <footer className="border-t border-line">
+    <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-8 text-sm text-faint sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+      <span>InterviewX AI. Say it here first.</span>
+      <a href="https://github.com/SARTHAK-KAPOOR17/Interview-X-AI" className="hover:text-ink">Source code on GitHub</a>
+      <Link href="/reports" className="hover:text-ink">Your reports</Link>
     </div>
   </footer>;
 }

@@ -111,15 +111,15 @@ export default function RealisticInterviewer({ name, state, candidateSpeaking, s
 
   const live = state === "speaking";
   return (
-    <div className="absolute inset-0 overflow-hidden bg-[radial-gradient(ellipse_at_50%_30%,#5b6b80_0%,#334155_45%,#0f172a_100%)]" role="img" aria-label={`${name}, 3D AI interviewer, ${stateLabels[state]}`}>
+    <div className="absolute inset-0 overflow-hidden bg-[radial-gradient(ellipse_at_50%_30%,#24365c_0%,#0f1a30_60%,#0a1224_100%)]" role="img" aria-label={`${name}, 3D AI interviewer, ${stateLabels[state]}`}>
       <div ref={containerRef} className={`absolute inset-0 transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`} />
-      {!ready && <div className="absolute inset-0 grid place-items-center text-sm text-slate-200"><span className="animate-pulse">Your interviewer is joining…</span></div>}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/80 to-transparent" />
-      <div className={`pointer-events-none absolute inset-0 rounded-xl ring-inset transition-shadow duration-300 ${live ? "ring-2 ring-cyan-400" : "ring-0"}`} />
-      <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white">
-        <p className="text-sm font-semibold">{name} <span className="font-normal text-slate-300">· AI</span></p>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-950/70 px-2.5 py-1 text-xs">
-          <span className={`h-2 w-2 rounded-full ${live ? "animate-pulse bg-cyan-400" : state === "thinking" ? "animate-pulse bg-violet-400" : state === "error" ? "bg-rose-400" : state === "connecting" || state === "reconnecting" ? "animate-pulse bg-amber-400" : "bg-emerald-400"}`} />
+      {!ready && <div className="absolute inset-0 grid place-items-center text-sm text-ink"><span className="animate-pulse">Your interviewer is joining…</span></div>}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-page/90 to-transparent" />
+      <div className={`pointer-events-none absolute inset-0 rounded-xl ring-inset transition-shadow duration-300 ${live ? "ring-2 ring-beam" : "ring-0"}`} />
+      <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-ink">
+        <p className="text-sm font-semibold">{name} <span className="font-normal text-soft">· AI</span></p>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-well/70 px-2.5 py-1 text-xs">
+          <span className={`h-2 w-2 rounded-full ${live ? "animate-pulse bg-beam" : state === "thinking" ? "animate-pulse bg-beam" : state === "error" ? "bg-bad" : state === "connecting" || state === "reconnecting" ? "animate-pulse bg-warn" : "bg-good"}`} />
           {stateLabels[state]}
         </span>
       </div>
