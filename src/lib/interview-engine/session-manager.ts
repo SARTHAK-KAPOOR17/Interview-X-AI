@@ -369,7 +369,9 @@ function logSessionDatabaseError(
     .replace(/https?:\/\/\S+/gi, "[redacted-url]")
     .replace(/\b[0-9a-f]{8}-[0-9a-f-]{27,}\b/gi, "[redacted-uuid]");
 
-  console.error("[interview-session-db] Supabase operation failed", {
+  // The person deleted their account while a request was still running. There is nobody left to save it for.
+  const accountIsGone = error.code === "23503" && safeMessage.includes("user_id_fkey");
+  console[accountIsGone ? "info" : "error"]("[interview-session-db] Supabase operation failed", {
     table: "interview_engine_sessions",
     operation,
     code: error.code || "unknown",
