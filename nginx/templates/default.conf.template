@@ -109,7 +109,7 @@ server {
     }
 
     # Resumes can be 5 MB. The extra space lets the app answer files just over the limit itself.
-    location ~ ^/api/(interview/resume/start|resumes/upload)$ {
+    location ~ ^/api/(interview/resume/start|resumes/upload|job-match)$ {
         limit_req zone=api burst=40 nodelay;
         client_max_body_size 6m;
         proxy_read_timeout 120s;

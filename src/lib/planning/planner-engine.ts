@@ -1,5 +1,6 @@
 ﻿import { GeminiService } from "@/lib/gemini";
 import type { ResumeResearch } from "@/lib/research/types";
+import type { JobMatch } from "@/lib/job-match/match";
 import { ROLE_COMPETENCY_MAPS } from "./competency-maps";
 import { DURATION_BLUEPRINTS, ROLE_TECHNICAL, type DurationBlueprint } from "./duration-templates";
 import { INTERVIEW_QUESTION_BANK, selectBankQuestions } from "./question-bank";
@@ -61,6 +62,8 @@ export interface InterviewPlan {
   id: string;
   /** What was found in the resume and behind its links. Server only. */
   research?: ResumeResearch;
+  /** The job this interview prepares for, compared with the resume. */
+  job?: JobMatch;
   totalDuration: 20 | 30 | 40 | 45 | 50 | 60;
   planMetadata: {
     candidateName: string;

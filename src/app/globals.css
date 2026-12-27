@@ -161,6 +161,10 @@
   box-shadow: 0 1px 1px var(--color-shade), 0 12px 16px -10px var(--color-shade);
 }
 
+/* A highlighter that is drawn over the words from left to right. */
+@keyframes marked { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(-4px); } }
+.marked { -webkit-box-decoration-break: clone; box-decoration-break: clone; animation: marked .42s var(--ease-glide) backwards; }
+
 /* The children arrive one after another. */
 @utility stagger {
   & > * { animation: var(--animate-arrive); }

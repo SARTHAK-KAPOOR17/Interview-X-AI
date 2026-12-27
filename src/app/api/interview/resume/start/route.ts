@@ -8,6 +8,7 @@ import { isResumeFile, parseResume, resumeMimeType, type ParsedResume } from "@/
 import { extractResumeLinks, extractResumeText, readResumeFacts, removeContactDetails } from "@/lib/resume/resume-text";
 import { persistResumeUpload } from "@/lib/resume/persist-upload";
 import { readLinks } from "@/lib/research/links";
+import { ADVERT_LIMITS, checkMatch, jobName, readAdvert } from "@/lib/job-match/match";
 
 const allowedDurations = [20, 30, 40, 45, 50, 60];
 
@@ -46,6 +47,13 @@ export async function POST(request: NextRequest) {
     const tooMany = user ? await limited("interview-start", user.id, "Too many interview starts.") : null;
     if (tooMany) return tooMany;
     const [resumeText, hiddenLinks] = await Promise.all([reading, extractResumeLinks(mimeType, bytes)]);
+    // The browser sends back the comparison it was shown. It is checked against both texts again.
+    let job: ReturnType<typeof checkMatch> | null = null;
+    if (form.has("job")) {
+      const advert = readAdvert(form.get("advert")), sent = String(form.get("job")).slice(0, 40_000);
+      try { job = checkMatch(JSON.parse(sent), advert.slice(0, ADVERT_LIMITS.most), removeContactDetails(resumeText || "")); } catch { job = null; }
+      if (!job?.requirements.length) return NextResponse.json({ error: "The comparison with the job could not be read. Compare them again." }, { status: 400 });
+    }
     // The live interviewer reads the resume itself. Only a scanned PDF, which
     // has no text, has to wait for Gemini to read it first.
     const parsed: ParsedResume = resumeText
@@ -80,19 +88,22 @@ export async function POST(request: NextRequest) {
     });
     plan.planMetadata.roleName = interviewMode === "system-design" ? "Resume-based System Design Interview" : "Resume-based interview";
 
+    if (job) { plan.job = job; plan.planMetadata.roleName = jobName(job); }
+
     // The waiting room asks for these to be read while the candidate gets ready.
     plan.research = { status: "waiting", links: readLinks(resumeText || "", hiddenLinks), sources: [], passages: [], firstLook: [], probes: [] };
 
     const started = await InterviewSessionManager.startSession({
       plan,
       candidateName,
-      roleTitle: parsed.currentRole || "Resume-based interview",
+      roleTitle: job ? jobName(job) : parsed.currentRole || "Resume-based interview",
       experienceLevel: "Based on your resume",
       ownerUserId: user?.id || null,
       interviewType: "resume",
-      sourceLabel: file.name,
+      sourceLabel: job ? jobName(job) : file.name,
     });
-    if (user && supabase) {
+    // A resume that was opened from the saved ones is there already.
+    if (user && supabase && form.get("saved") !== "yes") {
       // Saving the file for resume history must not delay the interview.
       after(async () => {
         try {

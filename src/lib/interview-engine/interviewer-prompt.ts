@@ -27,6 +27,7 @@ export function buildInterviewerInstruction(session: InterviewerSession, section
     : "The interview is already under way. Do not greet again. Continue from the recent transcript with a new question.";
 
   const research = session.activePlan.research?.status === "ready" ? session.activePlan.research : null;
+  const job = session.activePlan.job;
   const notes = session.answerNotes || [];
   const level = levelAfter(session.startLevel || 2, notes.map((note) => note.score));
 
@@ -80,7 +81,14 @@ ${isSystemDesign
     ? "This is a system design interview. Move through requirements, estimates, high-level design, deep dives and failure handling, and let the candidate lead."
     : "For algorithm or coding topics, there is no code editor in this interview. Ask the candidate to talk through the approach, edge cases, and time and space complexity. Do not ask them to dictate code."}
 
-${research?.probes.length ? `# What you prepared
+${job ? `# The job
+The candidate is preparing for one real job, and you interview for it. The DATA block lists what its advert asks for and what the resume shows about each. From the second stage on, at least half of your questions test these, the required ones first, and set in work this job would bring.
+- shown: go deep, until you know how well they really know it.
+- partly: find out how far their experience goes.
+- missing: ask once, plainly, whether they have worked with it. If not, ask what comes closest or how they would start. Not having it is no fault, so do not press.
+Name the company only if the advert does, and never invent facts about it.
+
+` : ""}${research?.probes.length ? `# What you prepared
 You read this resume the way a recruiter does and opened its links before the interview. The DATA block lists the claims worth testing, what the links show about each, and an opening question. Bring them up in the stages about projects and technical knowledge, the most doubtful or most impressive first, and let the candidate notice that you have looked: "I opened your repository, and I saw that...".
 Counter questions: stay on one claim until you know whether they really did it. After their answer, record_answer may return a counter_question and what_you_saw. Prefer that question to the general advice if it fits what they just said, and put it in your own words. If it does not fit, ask your own: how exactly, why not the obvious alternative, what number and how it was measured, what broke, or which part they wrote themselves. Two counter questions on one claim are enough.
 If their answer differs from what you saw, say what you saw in a neutral way and ask them to explain it. Private code, other branches and team work are normal reasons. Never accuse, and never say something is missing unless the finding says so.
@@ -108,7 +116,8 @@ Stages in order, each with its question bank: ${JSON.stringify(rounds.map(({ nam
 Your notes so far: ${JSON.stringify(notes.slice(-12).map(({ skill, area, score, gap }) => ({ skill, area, score, gap })))}
 Already asked: ${JSON.stringify(session.askedQuestionTexts)}
 Resume: ${planMetadata.candidateContext ? JSON.stringify(planMetadata.candidateContext.resumeText || planMetadata.candidateContext) : "None provided"}
-${research?.probes.length ? `Claims to test: ${JSON.stringify(research.probes.map(({ claim, verdict, finding, source, question }) => ({ claim, links: verdict, finding: finding || undefined, source: source || undefined, question })))}
+${job ? `Job: ${JSON.stringify({ title: job.title, company: job.company || undefined, asksFor: job.requirements.map(({ name, need, verdict, resumeQuote, question }) => ({ name, need, resume: verdict, resumeSays: resumeQuote || undefined, possibleQuestion: question })) })}
+` : ""}${research?.probes.length ? `Claims to test: ${JSON.stringify(research.probes.map(({ claim, verdict, finding, source, question }) => ({ claim, links: verdict, finding: finding || undefined, source: source || undefined, question })))}
 Links opened: ${JSON.stringify(research.sources.map(({ label, read, note }) => ({ label, read, note })))}
 ` : ""}Recent transcript: ${JSON.stringify(session.transcript.slice(-16).map(({ role, text }) => ({ role, text })))}
 
