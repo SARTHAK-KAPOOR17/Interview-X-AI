@@ -4,10 +4,13 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: interviewx
 resources: [k8s.yaml]
+# To send alerts, add: kubectl -n interviewx create secret generic alert-url --from-literal=url=...
 # A change in one of these files restarts the pod that uses it.
 configMapGenerator:
   - name: prometheus-config
     files: [prometheus.yml, alerts.yml]
+  - name: alertmanager-config
+    files: [alertmanager.yml]
   - name: grafana-datasource
     files: [grafana/datasource.yml]
   - name: grafana-provider

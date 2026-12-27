@@ -31,7 +31,9 @@ jobs:
       - run: ${{ matrix.run }}
   docker:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    env:
+      ALERT_WEBHOOK_URL: http://alert-receiver:8000/
     steps:
       - uses: actions/checkout@v4
       # The queue is optional, so everything is built with it and checked with and without it.
@@ -47,6 +49,10 @@ jobs:
       - run: docker compose run --rm -v "$PWD/monitoring:/rules:ro" -w /rules --entrypoint promtool prometheus test rules alerts.test.yml
       - run: docker compose -f compose.yaml -f compose.queue.yaml --profile monitoring up --wait --wait-timeout 120
       - run: bash scripts/check-queue.sh
+      - run: bash scripts/check-reliability.sh
+        env:
+          COMPOSE_FILE: compose.yaml:compose.queue.yaml
+          COMPOSE_PROFILES: monitoring
       - if: failure()
         run: docker compose -f compose.yaml -f compose.queue.yaml --profile monitoring logs
   database:
@@ -85,4 +91,4 @@ jobs:
       - if: failure()
         run: |
           bash k8s/local.sh kubectl get pods,events
-          bash k8s/local.sh kubectl logs --prefix --tail=50 -l 'app in (web,nginx,worker,kafka,redis,prometheus,grafana)'
+          bash k8s/local.sh kubectl logs --prefix --tail=50 -l 'app in (web,nginx,worker,kafka,redis,prometheus,alertmanager,grafana)'

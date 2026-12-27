@@ -1,0 +1,27 @@
+# Sends the alerts of Prometheus to one address, such as an ntfy topic that rings on a phone.
+# The address is a secret, so it is read from a file. Without one, alerts only show in Grafana and Prometheus.
+route:
+  receiver: phone
+  # One message for each kind of alert, not one for each copy of the app.
+  group_by: [alertname]
+  group_wait: 10s
+  # Also how long it can take to hear that it is over.
+  group_interval: 1m
+  repeat_interval: 4h
+  routes:
+    # These can wait a little, and most of them end by themselves.
+    - matchers: [severity="warning"]
+      group_wait: 5m
+      group_interval: 5m
+      repeat_interval: 24h
+
+receivers:
+  - name: phone
+    webhook_configs:
+      - url_file: /run/alerts/url
+        send_resolved: true
+
+# When the app is down, nobody has to hear that it is also slow.
+inhibit_rules:
+  - source_matchers: [alertname="WebAppDown"]
+    target_matchers: [alertname=~"ManyErrors|SlowPages|GeminiFailing|ServicePaused"]
