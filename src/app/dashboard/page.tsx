@@ -1,5 +1,7 @@
 "use client";
 
+import StickyBoard from "@/components/notes/StickyBoard";
+import StickyPad from "@/components/notes/StickyPad";
 import { DashboardSkeleton } from "@/components/ui/Skeleton";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -99,6 +101,8 @@ export default function DashboardPage() {
 
   const reports = data?.reports || [];
   const categories = data?.summary.categoryAverages || [];
+  const done = data?.summary.completedCount || 0, best = data?.summary.bestScore;
+  const cheer = done ? `${done} ${done === 1 ? "interview" : "interviews"} behind you.${typeof best === "number" ? ` Your best score is ${best}. Beat it by one point next time.` : " That is more practice than most people ever do."}` : "Everybody's first practice interview is messy. That is what it is for.";
   const scoreFormat = (score: number | null | undefined) => typeof score === "number" ? `${score} / 100` : "—";
 
   return <div className="mx-auto max-w-7xl px-4 py-9 sm:px-6 lg:px-8">
@@ -124,6 +128,7 @@ export default function DashboardPage() {
       : viewState === "database_not_configured" ? <HistoryMessage title="Interview history database is not configured" description={error || "Set up the Supabase project URL and public key for this application."} />
       : viewState === "storage_not_configured" ? <HistoryMessage title="Interview history storage is not configured" description="The server can authenticate your account, but persistent interview session storage is unavailable. Configure the server-only Supabase secret key and apply the interview history migrations." />
       : <HistoryMessage title={viewState === "session_error" ? "Server could not verify your session" : "Could not load interview history"} description={error || "The history request failed. Your sign-in is not being treated as a database error."} />}
+    {(viewState === "loaded" || viewState === "empty") && <div className="mt-5 grid gap-8 rounded-2xl border border-line bg-panel p-5 shadow-sm lg:grid-cols-[17rem_minmax(0,1fr)]"><StickyPad cheer={cheer} className="lg:pt-10" /><StickyBoard /></div>}
   </div>;
 }
 

@@ -21,6 +21,7 @@ InterviewX AI is a web app for practising technical interviews. A voice intervie
 | **Recruiter reading** | Before a resume interview, the AI reads the resume in the order a recruiter does, opens its GitHub and project links, and prepares questions and counter questions. The report shows which claims the links support. |
 | **Coding practice** | 2,000 problems across 34 topics with an in-browser editor. JavaScript, TypeScript and Python run in your browser; Java, C++ and C run on a locked code server. |
 | **Aptitude practice** | 10,463 questions in 89 topics, each with a worked answer, plus timed tests. |
+| **Sticky notes** | A tear-off pad with interview tips, quick questions, jokes and a breathing exercise, and a board for your own notes. Findings from a report can be stuck on it. |
 | **Light and dark** | White by default, with a dark theme one tap away. Text contrast is tested in both, and the app works by keyboard and with reduced motion. |
 | **System design** | A dedicated interview covering requirements, estimation, scaling and trade-offs. |
 | **Crisis simulator** | 9 simulated production incidents with a terminal, telemetry and a scored decision. |
@@ -44,9 +45,9 @@ InterviewX AI is a web app for practising technical interviews. A voice intervie
 |---|---|
 | ![System design interview setup](docs/screenshots/system-design.png) | ![Resume claims matched to interview evidence](docs/screenshots/resume-truth-map.png) |
 
-| The resume is read before the interview |
-|---|
-| ![A resume being read in a recruiter's order while its GitHub link is opened](docs/screenshots/resume-reading.png) |
+| The resume is read before the interview | Sticky notes on the dashboard |
+|---|---|
+| ![A resume being read in a recruiter's order while its GitHub link is opened](docs/screenshots/resume-reading.png) | ![A tear-off pad next to a board with three notes](docs/screenshots/sticky-notes.png) |
 
 ## Architecture
 

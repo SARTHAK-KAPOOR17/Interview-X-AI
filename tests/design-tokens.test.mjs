@@ -20,7 +20,7 @@ for (const theme of ["light", "dark"]) {
     }
   });
   test(`${theme}: text is readable on every filled button`, () => {
-    for (const fill of ["lamp", "lamp-bright"]) assert.ok(contrast(theme, "night", fill) >= 7, fill);
+    for (const fill of ["lamp", "lamp-bright", "note-sun", "note-mint", "note-sky", "note-rose"]) assert.ok(contrast(theme, "night", fill) >= 7, fill);
     for (const fill of ["good", "warn", "bad"]) assert.ok(contrast(theme, "on", fill) >= 4.5, `${fill}: ${contrast(theme, "on", fill)}`);
     assert.ok(contrast(theme, "page", "ink") >= 7);
   });
