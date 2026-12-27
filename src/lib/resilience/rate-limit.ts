@@ -40,7 +40,12 @@ export async function limited(name: LimitName, caller: string, message = "Too ma
   return NextResponse.json({ error: `${message} Try again in ${wait} ${wait === 1 ? "second" : "seconds"}.` }, { status: 429, headers: { "Retry-After": String(wait), "Cache-Control": "no-store" } });
 }
 
-/** The caller's address, for routes without a signed-in user. */
+/**
+ * The caller's address, for routes without a signed-in user. Nginx overwrites the usual header, but some hosts let
+ * visitors write into it. There, VISITOR_ADDRESS_HEADER names the one that only the host can set.
+ */
 export function addressOf(request: Request): string {
+  const own = process.env.VISITOR_ADDRESS_HEADER;
+  if (own) return request.headers.get(own)?.trim().slice(0, 100) || "local";
   return (request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip") || "local").split(",")[0].trim().slice(0, 100) || "local";
 }

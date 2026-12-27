@@ -54,6 +54,25 @@ This guide details the exact steps to deploy InterviewX AI across Vercel, Render
 
 ---
 
+## 2b. Or: Next.js on Cloudflare Workers
+
+The [OpenNext adapter](https://opennext.js.org/cloudflare) turns the app into a Worker. You need Docker, because the adapter does not fully support Windows, and a free Cloudflare account.
+
+1. Fill in `.env.local`. The build uses the two public Supabase values from it.
+2. Try it on your computer in Cloudflare's runtime: `bash scripts/cloudflare.sh preview`, then open <http://localhost:8787>.
+3. Sign in: `npx wrangler login`
+4. Put it online: `bash scripts/cloudflare.sh deploy`. It prints the public address, such as `https://interviewx-ai.your-name.workers.dev`.
+5. Send the secrets: `node scripts/cloudflare-secrets.mjs`. It takes the Gemini and Supabase keys from `.env.local`.
+6. In Supabase, add the public address to the site URL and the redirect URLs, as in step 1.3. Otherwise links in emails and Google sign-in lead to the wrong place.
+7. Check it: `bash scripts/check-cloudflare.sh https://your-address`
+
+**What to know**
+- **Free plan:** 100,000 requests a day and 10 ms of computing time for each. Waiting for Gemini or Supabase does not count, but a page that is put together at once can need more. If visitors see error 1102, the Workers Paid plan (5 USD a month at the time of writing) raises this to 30 seconds.
+- **Java, C++ and C** need a code server with a public HTTPS address in `JUDGE0_API_URL`. Python, JavaScript and TypeScript run in the browser and work without one.
+- **Not used there:** Nginx, Kubernetes, Kafka, Redis and Prometheus. Cloudflare compresses, scales and keeps logs itself, limits are counted in Supabase, and interviews are scored when their report is opened.
+
+---
+
 ## 3. Express Backend Deployment on Render
 
 1. Log into [render.com](https://render.com).

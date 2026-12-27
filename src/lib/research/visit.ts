@@ -19,12 +19,20 @@ export function isPublicAddress(address: string): boolean {
   return kind === 6 && open6.check(address, "ipv6") && !closed.check(address, "ipv6");
 }
 
+async function publicAddresses(host: string) {
+  const found = await lookup(host, { all: true });
+  if (!found.length || !found.every(({ address }) => isPublicAddress(address))) throw Object.assign(new Error("This address is not public."), { code: "EPRIVATE" });
+  return found;
+}
 const checkedLookup: LookupFunction = (host, options, done) => {
-  lookup(host, { all: true }).then((found) => {
-    if (!found.length || !found.every(({ address }) => isPublicAddress(address))) throw Object.assign(new Error("This address is not public."), { code: "EPRIVATE" });
+  publicAddresses(host).then((found) => {
     if (options.all) done(null, found); else done(null, found[0].address, found[0].family);
   }).catch((error: NodeJS.ErrnoException) => done(error, "", 4));
 };
+
+// Cloudflare opens connections itself and takes no lookup of ours. Its servers cannot reach a private network, and
+// "global_fetch_strictly_public" in wrangler.jsonc keeps it that way, so a check before the connection is enough there.
+const onCloudflare = globalThis.navigator?.userAgent === "Cloudflare-Workers";
 
 export interface Visit { status: number; type: string; text: string; url: string }
 interface VisitOptions { signal: AbortSignal; headers?: Record<string, string>; maxBytes?: number }
@@ -36,7 +44,7 @@ function once(url: URL, { signal, headers, maxBytes = 600_000 }: VisitOptions): 
     // An address written as a number skips the lookup, so it is checked here.
     if (isIP(host) ? !isPublicAddress(host) : !host.includes(".")) { reject(new Error("This address is not public.")); return; }
     const send = url.protocol === "https:" ? httpsRequest : httpRequest;
-    const request = send(url, { signal, lookup: checkedLookup, headers: { "User-Agent": "Mozilla/5.0 (compatible; LinkReader/1.0)", Accept: "text/html,application/json,text/plain;q=0.9", "Accept-Encoding": "identity", ...headers } }, (response) => {
+    const request = send(url, { signal, ...(onCloudflare ? {} : { lookup: checkedLookup }), headers: { "User-Agent": "Mozilla/5.0 (compatible; LinkReader/1.0)", Accept: "text/html,application/json,text/plain;q=0.9", "Accept-Encoding": "identity", ...headers } }, (response) => {
       const status = response.statusCode || 0, type = String(response.headers["content-type"] || "").toLowerCase();
       const finish = (text: string) => resolve({ status, type, text, url: url.href });
       if (status >= 300 && status < 400 && response.headers.location) { response.destroy(); resolve({ status, type, text: "", url: url.href, next: response.headers.location }); return; }
@@ -53,6 +61,7 @@ function once(url: URL, { signal, headers, maxBytes = 600_000 }: VisitOptions): 
 export async function visit(address: string, options: VisitOptions): Promise<Visit> {
   let url = new URL(address);
   for (let hop = 0; hop < 5; hop++) {
+    if (onCloudflare && !isIP(url.hostname) && url.hostname.includes(".")) await publicAddresses(url.hostname);
     const { next, ...page } = await once(url, options);
     if (!next) return page;
     const target = new URL(next, url);

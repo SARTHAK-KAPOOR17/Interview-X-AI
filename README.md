@@ -422,7 +422,7 @@ npx eslint src tests     # lint
 npm run build            # production build
 ```
 
-GitHub Actions runs all four on every pull request, checks the Nginx rules in Docker, deploys to a small Kubernetes cluster to test updates and recovery, checks the metrics and alert rules, and tests the database permissions on a local Supabase. Tests for C, C++ and Java are skipped on computers without those compilers.
+GitHub Actions runs all four on every pull request, checks the Nginx rules in Docker, deploys to a small Kubernetes cluster to test updates and recovery, checks the metrics and alert rules, runs the app in the Cloudflare Workers runtime, and tests the database permissions on a local Supabase. Tests for C, C++ and Java are skipped on computers without those compilers.
 
 The `test-*.mjs` scripts in the root folder check a running app. Some of them make real Gemini calls and need an API key.
 
@@ -446,4 +446,4 @@ docs/               Design notes and screenshots
 
 ## Deployment
 
-[DEPLOYMENT.md](DEPLOYMENT.md) covers Vercel, Render and Supabase.
+[DEPLOYMENT.md](DEPLOYMENT.md) covers Cloudflare Workers, Vercel, Render and Supabase.

@@ -5,6 +5,8 @@
 .old-coding-practice
 .env*
 .next
+.open-next
+.wrangler
 dist
 **/node_modules
 public/pyodide
@@ -22,5 +24,6 @@ content
 /*.txt
 /test-*.mjs
 Dockerfile
+cloudflare.Dockerfile
 .dockerignore
 compose*.yaml
