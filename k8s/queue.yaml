@@ -1,0 +1,260 @@
+# Optional: Kafka, a worker that scores finished interviews, and Redis. "bash k8s/local.sh queue" adds them.
+# The web app reads this if it exists. It needs a restart to notice.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: queue
+data:
+  KAFKA_BROKERS: kafka.interviewx.svc.cluster.local:9092
+  REDIS_URL: redis://redis:6379
+---
+# One Kafka server, which is enough to try it. For real use, take three of them or a managed Kafka.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kafka
+spec:
+  serviceName: kafka
+  replicas: 1
+  selector:
+    matchLabels: { app: kafka }
+  template:
+    metadata:
+      labels: { app: kafka }
+    spec:
+      automountServiceAccountToken: false
+      # Kubernetes would otherwise add KAFKA_PORT and others, which the image reads as settings.
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: kafka
+          image: apache/kafka:4.2.2
+          ports:
+            - { name: kafka, containerPort: 9092 }
+          env:
+            - { name: KAFKA_NODE_ID, value: "1" }
+            - { name: KAFKA_PROCESS_ROLES, value: "broker,controller" }
+            - { name: KAFKA_LISTENERS, value: "PLAINTEXT://:9092,CONTROLLER://:9093" }
+            - { name: KAFKA_ADVERTISED_LISTENERS, value: "PLAINTEXT://kafka.interviewx.svc.cluster.local:9092" }
+            - { name: KAFKA_CONTROLLER_LISTENER_NAMES, value: CONTROLLER }
+            - { name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP, value: "PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT" }
+            - { name: KAFKA_CONTROLLER_QUORUM_VOTERS, value: "1@localhost:9093" }
+            - { name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR, value: "1" }
+            - { name: KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR, value: "1" }
+            - { name: KAFKA_TRANSACTION_STATE_LOG_MIN_ISR, value: "1" }
+            - { name: KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS, value: "0" }
+            - { name: KAFKA_AUTO_CREATE_TOPICS_ENABLE, value: "false" }
+            - { name: KAFKA_LOG_DIRS, value: /var/lib/kafka/data/log }
+            - { name: KAFKA_HEAP_OPTS, value: "-Xms256m -Xmx512m" }
+          startupProbe:
+            tcpSocket: { port: kafka }
+            periodSeconds: 3
+            failureThreshold: 40
+          readinessProbe:
+            tcpSocket: { port: kafka }
+          livenessProbe:
+            tcpSocket: { port: kafka }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 100m, memory: 512Mi }
+            limits: { memory: 1Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/kafka/data }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: { storage: 2Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka
+spec:
+  clusterIP: None
+  selector: { app: kafka }
+  ports:
+    - { name: kafka, port: 9092, targetPort: kafka }
+---
+# Only counters and public answers, so nothing is lost when it restarts.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: redis }
+  template:
+    metadata:
+      labels: { app: redis }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: redis
+          image: redis:8.12.2-alpine
+          command: [redis-server, --save, "", --appendonly, "no", --maxmemory, 128mb, --maxmemory-policy, allkeys-lru]
+          ports:
+            - { name: redis, containerPort: 6379 }
+          readinessProbe:
+            tcpSocket: { port: redis }
+          livenessProbe:
+            tcpSocket: { port: redis }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 25m, memory: 32Mi }
+            limits: { memory: 192Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+spec:
+  selector: { app: redis }
+  ports:
+    - { name: redis, port: 6379, targetPort: redis }
+---
+# The same image as the web app, started with another command. KEDA sets the number of copies, not this file.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+spec:
+  selector:
+    matchLabels: { app: worker }
+  template:
+    metadata:
+      labels: { app: worker }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # Time to finish the interviews it is scoring.
+      terminationGracePeriodSeconds: 90
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: worker
+          image: interviewx-web:local
+          imagePullPolicy: IfNotPresent
+          command: [node, worker.mjs]
+          ports:
+            - { name: metrics, containerPort: 9464 }
+          env:
+            - { name: METRICS_PORT, value: "9464" }
+            - { name: WORKER_LANES, value: "2" }
+          envFrom:
+            - secretRef: { name: interviewx-secrets, optional: true }
+            - configMapRef: { name: queue }
+          readinessProbe:
+            exec:
+              command: [node, -e, "fetch('http://127.0.0.1:9464/metrics').then((r) => r.text()).then((t) => process.exit(/^interviewx_worker_ready 1$/m.test(t) ? 0 : 1), () => process.exit(1))"]
+            initialDelaySeconds: 3
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /metrics, port: metrics }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+# A headless name for Prometheus, which finds every copy of the worker with it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: worker
+spec:
+  clusterIP: None
+  selector: { app: worker }
+  ports:
+    - { name: metrics, port: 9464, targetPort: metrics }
+---
+# Workers wait for the AI most of the time, so their CPU says nothing. The length of the line does.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: worker
+spec:
+  scaleTargetRef: { name: worker }
+  minReplicaCount: 1
+  # Each of the 6 parts of the topic goes to one lane, and a worker has 2 lanes.
+  maxReplicaCount: 3
+  pollingInterval: 10
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka.interviewx.svc.cluster.local:9092
+        consumerGroup: interviewx-scoring
+        topic: interview.completed
+        lagThreshold: "4"
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: who-may-use-kafka
+spec:
+  podSelector:
+    matchLabels: { app: kafka }
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions: [{ key: app, operator: In, values: [web, worker] }]
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: keda }
+      ports: [{ port: kafka }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: who-may-use-redis
+spec:
+  podSelector:
+    matchLabels: { app: redis }
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions: [{ key: app, operator: In, values: [web, worker] }]
+      ports: [{ port: redis }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: prometheus-to-worker
+spec:
+  podSelector:
+    matchLabels: { app: worker }
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: prometheus }
+      ports: [{ port: metrics }]

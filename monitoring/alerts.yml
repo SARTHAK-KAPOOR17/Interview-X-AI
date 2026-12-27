@@ -52,3 +52,17 @@ groups:
         annotations:
           summary: "Calls to {{ $labels.service }} are paused after repeated failures"
           description: The app is using its backup. It tries the service again every minute.
+      - alert: DeadLetters
+        expr: sum(increase(interviewx_jobs_total{result="dead"}[15m])) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: Some interviews could not be scored in the background
+          description: Their reports are scored when they are opened. Search the worker's logs for job_done, fix the cause, then run "node worker.mjs replay" in the worker.
+      - alert: QueueStuck
+        # Every message counts here until its work is done.
+        expr: max(interviewx_queue_waiting{topic="interview.completed"}) > 0 and sum(increase(interviewx_jobs_total[10m])) == 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: Messages are waiting, but no worker finishes any
+          description: Look at the worker's logs and at Kafka. Reports are scored when they are opened meanwhile.

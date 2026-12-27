@@ -5,6 +5,7 @@
 .old-coding-practice
 .env*
 .next
+dist
 **/node_modules
 public/pyodide
 server
@@ -22,4 +23,4 @@ content
 /test-*.mjs
 Dockerfile
 .dockerignore
-compose.yaml
+compose*.yaml

@@ -1,3 +1,4 @@
+import { cached, keep } from "../cache/redis.ts";
 import { visit } from "./visit.ts";
 
 /**
@@ -12,12 +13,15 @@ const remembered = new Map<string, { until: number; value: unknown }>();
 async function api<T>(path: string, signal: AbortSignal): Promise<T | null> {
   const known = remembered.get(path);
   if (known && known.until > Date.now()) return known.value as T;
+  const shared = await cached<T>(`github:${path}`);
+  if (shared) return shared;
   const key = process.env.GITHUB_TOKEN?.trim();
   const page = await visit(`https://api.github.com${path}`, { signal, maxBytes: 3_000_000, headers: { Accept: "application/vnd.github+json", ...(key ? { Authorization: `Bearer ${key}` } : {}) } });
   if (page.status !== 200) return null;
   let value: T; try { value = JSON.parse(page.text) as T; } catch { return null; }
   if (remembered.size > 200) remembered.delete(remembered.keys().next().value as string);
   remembered.set(path, { until: Date.now() + 3_600_000, value });
+  void keep(`github:${path}`, value, 3600);
   return value;
 }
 const file = async (repo: string, path: string, signal: AbortSignal) => {

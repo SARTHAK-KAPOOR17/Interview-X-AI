@@ -34,3 +34,18 @@ tests:
       - { series: 'http_request_duration_seconds_count{job="web", route="/api/health", status="503"}', values: 0+90x40 }
     alert_rule_test:
       - { eval_time: 15m, alertname: ManyErrors, exp_alerts: [] }
+  - interval: 30s
+    input_series:
+      - { series: 'interviewx_jobs_total{job="worker", result="dead"}', values: 0x10 1x40 }
+      - { series: 'interviewx_jobs_total{job="worker", result="scored"}', values: 0x60 }
+      - { series: 'interviewx_queue_waiting{job="worker", topic="interview.completed"}', values: 3x60 }
+    alert_rule_test:
+      - { eval_time: 4m, alertname: DeadLetters, exp_alerts: [] }
+      - { eval_time: 14m, alertname: QueueStuck, exp_alerts: [] }
+      - eval_time: 24m
+        alertname: QueueStuck
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: Messages are waiting, but no worker finishes any
+              description: Look at the worker's logs and at Kafka. Reports are scored when they are opened meanwhile.

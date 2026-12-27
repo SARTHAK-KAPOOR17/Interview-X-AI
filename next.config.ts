@@ -18,6 +18,9 @@ const nextConfig: NextConfig = {
     // day, then uses its copy once more while it asks for a new one.
     { source: "/:folder(pyodide|mediapipe|avatar)/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
   ],
+  // The queue client loads some of its files by name while it runs, so it is neither bundled nor found by the tracing.
+  serverExternalPackages: ["@platformatic/kafka"],
+  outputFileTracingIncludes: { "/api/interview/**": ["./node_modules/@platformatic/{kafka,wasm-utils,dynamic-buffer}/dist/**/*.{js,wasm}", "./node_modules/{ajv,ajv-draft-04}/{dist,lib}/**/*.{js,json}"] },
   turbopack: {
     rules: {
       "*.css": {

@@ -44,6 +44,8 @@ spec:
           envFrom:
             # Optional, so that the app also starts without keys.
             - secretRef: { name: interviewx-secrets, optional: true }
+            # The addresses of Kafka and Redis, when queue.yaml is used.
+            - configMapRef: { name: queue, optional: true }
           startupProbe:
             httpGet: { path: /, port: http }
             periodSeconds: 2

@@ -12,6 +12,7 @@ export async function register() {
     const { startMetrics } = await import("@/lib/observability/metrics");
     startMetrics(Number(process.env.METRICS_PORT));
   }
+  if (process.env.NEXT_RUNTIME === "nodejs" && process.env.REDIS_URL) (await import("@/lib/cache/redis")).redis();
 }
 
 /** Every unhandled server error becomes one searchable log line, without headers, cookies or query values. */
