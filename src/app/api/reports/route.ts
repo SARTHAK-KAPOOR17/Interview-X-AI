@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readerId } from "@/lib/supabase/reader";
 import { createClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
 import { isInterviewPersistenceConfigured } from "@/lib/interview-engine/session-manager";
 import { summarizeReports, toInterviewReport, type SessionRow } from "@/lib/reports/report-data";
@@ -17,8 +18,8 @@ export async function GET() {
       }, { status: 503, headers: { "Cache-Control": "no-store" } });
     }
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ code: "not_authenticated", error: "Sign in to view your interview history." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+    const userId = await readerId(supabase);
+    if (!userId) return NextResponse.json({ code: "not_authenticated", error: "Sign in to view your interview history." }, { status: 401, headers: { "Cache-Control": "no-store" } });
     if (!isInterviewPersistenceConfigured()) {
       return NextResponse.json({
         success: true,
@@ -31,7 +32,7 @@ export async function GET() {
     const { data, error } = await createAdminClient()
       .from("interview_engine_sessions")
       .select("session_id,user_id,interview_type,source_label,status,started_at,updated_at,session_state")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .eq("status", "completed")
       .order("started_at", { ascending: false });
     if (error) {
@@ -39,7 +40,8 @@ export async function GET() {
       console.error("[api/reports] Interview history query failed", { code: error.code || "unknown" });
       return NextResponse.json({ code: "database_error", error: "The interview history database request failed." }, { status: 503, headers: { "Cache-Control": "no-store" } });
     }
-    const reports = (data || []).map((row) => toInterviewReport(row as SessionRow));
+    // The conversations can be long and no list shows them. A single report has its conversation.
+    const reports = (data || []).map((row) => ({ ...toInterviewReport(row as SessionRow), turns: [] }));
     return NextResponse.json({ success: true, code: reports.length ? "history_loaded" : "no_history", reports, summary: summarizeReports(reports), persistenceAvailable: true }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[api/reports] Interview history API failed", { name: error instanceof Error ? error.name : "UnknownError" });

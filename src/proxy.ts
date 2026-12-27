@@ -1,3 +1,4 @@
+import { readerId } from "@/lib/supabase/reader";
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
@@ -38,8 +39,7 @@ export async function proxy(request: NextRequest) {
   });
 
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
+    if (!await readerId(supabase)) {
       const url = request.nextUrl.clone();
       url.pathname = "/login";
       url.searchParams.set("next", pathname);

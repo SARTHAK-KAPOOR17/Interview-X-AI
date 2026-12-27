@@ -1,7 +1,10 @@
 "use client";
 
 import { ReportSkeleton } from "@/components/ui/Skeleton";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import Problem from "@/components/ui/Problem";
+import { expire, getJson, peek } from "@/lib/client/data";
+import { useData } from "@/lib/client/use-data";
+import { Suspense, useMemo } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Download, FileText, Printer, RefreshCw } from "lucide-react";
@@ -68,25 +71,19 @@ function buildQuestionAnswers(report: InterviewReportRecord) {
   return pairs;
 }
 
+/** Opening a report for the first time scores it, so a list without that score is old afterwards. */
+async function loadReport(path: string) {
+  const token = localStorage.getItem("interviewx_session_token");
+  const value = await getJson(path, token ? { Authorization: `Bearer ${token}` } : undefined) as { report: InterviewReportRecord };
+  const list = peek("/api/reports").value as { reports?: InterviewReportRecord[] } | undefined;
+  if (list?.reports?.find((item) => item.id === value.report.id)?.overallScore !== value.report.overallScore) expire("/api/reports");
+  return value;
+}
+
 function IndividualReportContent() {
   const params = useParams<{ id: string }>();
-  const [report, setReport] = useState<InterviewReportRecord | null>(null);
-  const [coding, setCoding] = useState<CodingReportData | null>(null);
-  const [monitoring, setMonitoring] = useState<MonitoringReportEvent[] | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    let active = true;
-    const load = async () => {
-      const token = localStorage.getItem("interviewx_session_token");
-      const response = await fetch(`/api/reports/${params.id}`, { cache: "no-store", headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "This report could not be loaded.");
-      if (active) { setReport(data.report); setCoding(data.coding || null); setMonitoring(Array.isArray(data.monitoring) ? data.monitoring : null); }
-    };
-    load().catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : "This report could not be loaded."); }).finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [params.id]);
+  const { data, error, loading, busy, retry } = useData<{ report: InterviewReportRecord; coding?: CodingReportData; monitoring?: MonitoringReportEvent[] }>(`/api/reports/${params.id}`, loadReport);
+  const report = data?.report || null, coding = data?.coding || null, monitoring = Array.isArray(data?.monitoring) ? data.monitoring : null;
   const questions = useMemo(() => report ? buildQuestionAnswers(report) : [], [report]);
 
   const downloadReport = () => {
@@ -120,7 +117,7 @@ function IndividualReportContent() {
   };
 
   if (loading) return <><p className="mx-auto max-w-5xl px-4 pt-9 text-sm text-soft sm:px-6 lg:px-8">The first time, your answers are read and scored. This can take up to a minute.</p><StickyPad className="pt-6" /><ReportSkeleton /></>;
-  if (error || !report) return <div className="mx-auto max-w-3xl px-4 py-16 text-center"><FileText className="mx-auto h-10 w-10 text-soft" /><h1 className="mt-4 text-2xl font-bold text-ink">Report unavailable</h1><p className="mt-2 text-sm text-soft">{error || "This report could not be found."}</p><Link href="/reports" className="mt-6 inline-flex rounded-lg bg-lamp px-4 py-2.5 text-sm font-semibold text-night">Back to reports</Link></div>;
+  if (!report) return <div className="mx-auto max-w-3xl px-4 py-16"><Problem title="Report unavailable" detail={error?.message || "This report could not be found."} onRetry={retry} busy={busy}><Link href="/reports" className="inline-flex h-11 items-center rounded-xl border border-edge bg-panel px-5 text-sm font-semibold text-ink hover:bg-raised">Back to reports</Link></Problem></div>;
 
   return <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 print:max-w-none print:px-0">
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3 print:hidden"><Link href="/reports" className="inline-flex items-center gap-2 text-sm font-medium text-soft hover:text-beam"><ArrowLeft size={16} /> Back to reports</Link><div className="flex flex-wrap gap-2"><Link href={`/assessment/replay?id=${report.id}`} className="inline-flex items-center rounded-lg border border-edge bg-panel px-3 py-2 text-sm font-medium text-soft hover:bg-raised">Replay</Link>{report.interviewType === "resume" && <Link href={`/assessment/truth-map?id=${report.id}`} className="inline-flex items-center rounded-lg border border-edge bg-panel px-3 py-2 text-sm font-medium text-soft hover:bg-raised">Resume truth map</Link>}<button type="button" onClick={downloadReport} className="inline-flex items-center gap-2 rounded-lg border border-edge bg-panel px-3 py-2 text-sm font-medium text-soft hover:bg-raised"><Download size={15} /> Download</button><button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-lg bg-lamp px-3 py-2 text-sm font-semibold text-night hover:bg-lamp-bright"><Printer size={15} /> Print report</button></div></div>

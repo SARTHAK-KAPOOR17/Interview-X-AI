@@ -1,6 +1,6 @@
 import { connection, type NextRequest } from "next/server";
 import { handle, reply } from "@/lib/coding-practice/api";
-import { requirePracticeUser } from "@/lib/coding-practice/auth";
+import { requirePracticeReader } from "@/lib/coding-practice/auth";
 import { catalogItem } from "@/lib/coding-practice/catalog";
 import { practiceDatabaseError } from "@/lib/coding-practice/database-errors";
 import { profileFromTotals, totalsFromRows, type PracticeProfileRow, type PracticeTotals } from "@/lib/coding-practice/runtime";
@@ -10,7 +10,7 @@ const PAGE = 1000;
 export async function GET(request: NextRequest) {
   await connection();
   return handle("load your progress", async () => {
-    const { user, admin } = await requirePracticeUser();
+    const { user, admin } = await requirePracticeReader();
     let timeZone = request.nextUrl.searchParams.get("timezone") || "UTC";
     try { new Intl.DateTimeFormat("en", { timeZone }); } catch { timeZone = "UTC"; }
     // The database adds up the submissions, so the answer stays small however many there are.

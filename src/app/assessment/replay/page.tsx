@@ -4,6 +4,9 @@ import { Suspense, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import CompletedInterviews, { InterviewPicker } from "@/components/reports/CompletedInterviews";
+import { RowsSkeleton } from "@/components/ui/Skeleton";
+import Problem from "@/components/ui/Problem";
+import { useData } from "@/lib/client/use-data";
 import { turnAt } from "@/lib/reports/practice-data";
 import type { InterviewReportRecord } from "@/lib/reports/report-data";
 
@@ -18,8 +21,11 @@ function Replay({ reports }: { reports: InterviewReportRecord[] }) {
   const transcript = useRef<HTMLOListElement>(null);
   const report = reports.find((item) => item.id === selected) || reports[0];
 
+  // The list of interviews comes without the conversations, which can be long.
+  const full = useData<{ report: InterviewReportRecord }>(`/api/reports/${report.id}`), turns = full.data?.report.turns || [];
+
   const goTo = (atSeconds: number) => {
-    const id = turnAt(report.turns, atSeconds);
+    const id = turnAt(turns, atSeconds);
     setActive(id);
     if (id) transcript.current?.querySelector(`[data-turn="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
@@ -36,7 +42,7 @@ function Replay({ reports }: { reports: InterviewReportRecord[] }) {
           </button></li>)}</ol></> : <p className="mt-2 text-sm leading-6 text-soft">No answers were graded in this interview.</p>}
       </section>
       <section className="rounded-2xl border border-line bg-panel p-5 shadow-sm"><h2 className="font-semibold text-ink">What was said</h2><p className="mt-1 text-sm text-soft">The saved text of the conversation. Sound and video are not recorded.</p>
-        {report.turns.length ? <ol ref={transcript} className="mt-4 max-h-[70vh] space-y-3 overflow-y-auto pr-1">{report.turns.map((turn) => <li key={turn.id} data-turn={turn.id} className={`rounded-xl border p-4 ${active === turn.id ? "border-beam bg-glow" : turn.role === "candidate" ? "border-line bg-well" : "border-line bg-panel"}`}>
+        {full.loading ? <RowsSkeleton label="Loading the conversation" rows={4} className="mt-4" /> : full.error && !full.data ? <Problem title="The conversation did not load" detail={full.error.message} onRetry={full.retry} busy={full.busy} className="mt-4" /> : turns.length ? <ol ref={transcript} className="mt-4 max-h-[70vh] space-y-3 overflow-y-auto pr-1">{turns.map((turn) => <li key={turn.id} data-turn={turn.id} className={`rounded-xl border p-4 ${active === turn.id ? "border-beam bg-glow" : turn.role === "candidate" ? "border-line bg-well" : "border-line bg-panel"}`}>
           <p className="flex justify-between gap-3 text-sm"><span className="font-semibold text-ink">{turn.role === "candidate" ? "You" : turn.speaker}</span><span className="tabular-nums text-soft">{turn.timestamp}</span></p>
           <p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-6 text-soft">{turn.text}</p>
         </li>)}</ol> : <p className="mt-4 text-sm text-soft">Nothing was said in this interview, so there is no text to show.</p>}

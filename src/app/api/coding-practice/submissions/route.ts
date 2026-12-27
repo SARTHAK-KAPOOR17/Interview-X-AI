@@ -1,11 +1,11 @@
 import { connection, NextRequest, NextResponse } from "next/server";
-import { requirePracticeUser, safeSlug } from "@/lib/coding-practice/auth";
+import { requirePracticeReader, safeSlug } from "@/lib/coding-practice/auth";
 import { CodingRequestError } from "@/lib/coding/session-auth";
 
 export async function GET(request: NextRequest) {
   await connection();
   try {
-    const { user, admin } = await requirePracticeUser();
+    const { user, admin } = await requirePracticeReader();
     const slug = request.nextUrl.searchParams.get("slug");
     let query = admin.from("coding_practice_submissions").select("submission_id,problem_slug,language,submitted_code,submission_status,public_tests_passed,public_tests_total,hidden_tests_passed,hidden_tests_total,runtime_ms,memory_kb,public_test_results,hidden_result_summary,assessment_id,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(100);
     if (slug) {
