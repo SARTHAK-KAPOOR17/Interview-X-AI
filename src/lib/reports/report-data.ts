@@ -1,4 +1,5 @@
 import type { PublicReview } from "../research/review.ts";
+import { speakingStats, type SpeakingStats } from "./speaking.ts";
 import { ANSWER_AREAS, LEVELS, levelAfter, type AnswerNote } from "../interview-engine/adaptive.ts";
 
 const categoryWeights = {
@@ -86,6 +87,8 @@ export interface InterviewReportRecord {
   areas: Array<{ name: string; score: number | null; answers: number }>;
   finalLevel: { level: number; name: string } | null;
   turns: Array<{ id: string; role: string; speaker: string; text: string; timestamp: string }>;
+  /** How the person spoke, or null when they said too little. */
+  speaking: SpeakingStats | null;
   /** What a recruiter saw in the resume and behind its links. */
   resumeReview: PublicReview | null;
   /** Skills found in the resume that this interview was based on. */
@@ -193,6 +196,7 @@ export function toInterviewReport(row: SessionRow): InterviewReportRecord {
       text: turn.text || "",
       timestamp: turn.timestamp || "",
     })).filter((turn) => turn.text),
+    speaking: speakingStats(Array.isArray(state.transcript) ? state.transcript : []),
     resumeReview: Array.isArray(state.resumeReview?.claims) && Array.isArray(state.resumeReview.firstLook) && Array.isArray(state.resumeReview.sources) && state.resumeReview.claims.length + state.resumeReview.firstLook.length > 0 ? state.resumeReview : null,
     resumeSkills: Array.isArray(meta?.candidateContext?.topSkills) ? meta.candidateContext.topSkills.filter((skill): skill is string => typeof skill === "string" && Boolean(skill.trim())) : [],
   };
