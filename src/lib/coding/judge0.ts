@@ -35,8 +35,8 @@ function config() {
   if (!baseUrl) throw new Error("Code execution is not configured. Set JUDGE0_API_URL to your Judge0 CE endpoint.");
   let parsed: URL;
   try { parsed = new URL(baseUrl); } catch { throw new Error("JUDGE0_API_URL must be a valid HTTP or HTTPS URL."); }
-  if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && ["localhost", "127.0.0.1"].includes(parsed.hostname))) {
-    throw new Error("JUDGE0_API_URL must use HTTPS (HTTP is allowed only for localhost).");
+  if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && (["localhost", "127.0.0.1"].includes(parsed.hostname) || /^[^.]+$|\.svc$/.test(parsed.hostname)))) {
+    throw new Error("JUDGE0_API_URL must use HTTPS (HTTP is allowed only for localhost and for a service in the same private network).");
   }
   const headers: Record<string, string> = { Accept: "application/json" };
   const key = process.env.JUDGE0_API_KEY?.trim();
@@ -177,13 +177,13 @@ async function runOnJudge0(languageId: number, sourceCode: string, test: CodingC
   });
   if (!createResponse.ok) throw new Judge0Error(`Judge0 rejected the execution request (HTTP ${createResponse.status}).`, createResponse.status);
   const createdPayload: unknown = await createResponse.json().catch(() => null);
-  if (!isJudge0ExecutionResponse(createdPayload) || typeof createdPayload.token !== "string" || !createdPayload.token) throw new Error("Judge0 returned a malformed submission response.");
-  const created = createdPayload as JudgeSubmission;
-  const token = createdPayload.token;
+  // Without waiting, Judge0 answers with the token only.
+  const token = createdPayload && typeof createdPayload === "object" && "token" in createdPayload ? createdPayload.token : null;
+  if (typeof token !== "string" || !token) throw new Error("Judge0 returned a malformed submission response.");
 
   const deadline = Date.now() + 10000;
-  let result: JudgeSubmission = created;
-  let delay = 180;
+  let result: JudgeSubmission = { token };
+  let delay = 120;
   while (Date.now() < deadline) {
     await new Promise((resolve) => setTimeout(resolve, delay));
     const poll = await fetch(`${baseUrl}/submissions/${encodeURIComponent(token)}?base64_encoded=false&fields=stdout,stderr,compile_output,message,time,memory,status,token`, {

@@ -4,25 +4,29 @@ import type { ValueType } from "./types";
 /** Starters and stdin/stdout harnesses for the languages that run on the code server. */
 type PracticeValueType = Exclude<ValueType, "list" | "tree" | "bool[]" | "double[]">;
 type Contract = { params: PracticeValueType[]; result: PracticeValueType };
+/** C++ and Java take every type. */
+type FullContract = { params: ValueType[]; result: ValueType };
 export type Shape = { name: string; params: Array<{ name: string; type: ValueType }>; result: ValueType };
 
 /** Go, Rust and PHP are not offered: they only run on Judge0, with no local fallback. To bring one back, add it here and to languageMatchers in coding/judge0.ts. */
 const OFFERED = new Set<CodingLanguageKey>(["c", "cpp", "java", "csharp"]);
 
-/** Lists, trees, bool[] and double[] need the browser languages. C has no simple form for lists of strings. */
+/** C and C# do without lists, trees, bool[] and double[]. C has no simple form for lists of strings either. */
 export function supportsLanguage(problem: Shape, language: CodingLanguageKey): boolean {
   if (!OFFERED.has(language)) return false;
+  if (language === "cpp" || language === "java") return true;
   const types = [...problem.params.map((p) => p.type), problem.result];
   if (types.some((type) => ["list", "tree", "bool[]", "double[]"].includes(type))) return false;
   return language !== "c" || !(types.includes("string[]") || problem.result === "string[][]");
 }
+const fullContractOf = (problem: Shape): FullContract => ({ params: problem.params.map((p) => p.type), result: problem.result });
 const contractOf = (problem: Shape) => ({ params: problem.params.map((p) => p.type), result: problem.result }) as Contract;
 const RESERVED = new Set(["from", "in", "is", "to", "base", "params", "string", "char", "int", "long", "new", "range", "type", "func", "map", "len", "match", "move", "ref", "fn", "let", "mut", "case", "default", "switch", "register", "signed", "short", "double", "float", "class", "public", "static", "final", "this", "out", "object", "lock", "checked", "fixed", "event", "namespace", "using", "operator", "delete", "union", "struct", "enum", "const", "var", "package", "interface", "select", "chan", "go", "defer", "template", "box", "use"]);
 const safe = (name: string) => (RESERVED.has(name) ? `${name}Value` : name);
 const parameterNames = (problem: Shape) => problem.params.map((p) => safe(p.name));
 
-const cppType: Record<PracticeValueType, string> = { int: "int", double: "double", bool: "bool", string: "string", "int[]": "vector<int>", "string[]": "vector<string>", "int[][]": "vector<vector<int>>", "string[][]": "vector<vector<string>>" };
-const javaType: Record<PracticeValueType, string> = { int: "int", double: "double", bool: "boolean", string: "String", "int[]": "int[]", "string[]": "String[]", "int[][]": "int[][]", "string[][]": "String[][]" };
+const cppType: Record<ValueType, string> = { "bool[]": "vector<bool>", "double[]": "vector<double>", list: "ListNode*", tree: "TreeNode*", int: "int", double: "double", bool: "bool", string: "string", "int[]": "vector<int>", "string[]": "vector<string>", "int[][]": "vector<vector<int>>", "string[][]": "vector<vector<string>>" };
+const javaType: Record<ValueType, string> = { "bool[]": "boolean[]", "double[]": "double[]", list: "ListNode", tree: "TreeNode", int: "int", double: "double", bool: "boolean", string: "String", "int[]": "int[]", "string[]": "String[]", "int[][]": "int[][]", "string[][]": "String[][]" };
 const goType: Record<PracticeValueType, string> = { int: "int", double: "float64", bool: "bool", string: "string", "int[]": "[]int", "string[]": "[]string", "int[][]": "[][]int", "string[][]": "[][]string" };
 const csharpType: Record<PracticeValueType, string> = { int: "int", double: "double", bool: "bool", string: "string", "int[]": "int[]", "string[]": "string[]", "int[][]": "int[][]", "string[][]": "string[][]" };
 const rustType: Record<PracticeValueType, string> = { int: "i64", double: "f64", bool: "bool", string: "String", "int[]": "Vec<i64>", "string[]": "Vec<String>", "int[][]": "Vec<Vec<i64>>", "string[][]": "Vec<Vec<String>>" };
@@ -49,12 +53,24 @@ export function generateAdditionalStarter(problem: Shape, language: "go" | "csha
   return `function ${candidateName}(${phpArgs}) {\n    // Write your solution here.\n    return ${phpEmpty};\n}`;
 }
 
+/** The node types are defined by the harness. The starter shows what they look like. */
+function nodeTypes({ params, result }: FullContract, language: "cpp" | "java"): string {
+  const uses = (type: ValueType) => result === type || params.includes(type);
+  const notes = language === "cpp"
+    ? [uses("list") && "struct ListNode { int val; ListNode* next; };", uses("tree") && "struct TreeNode { int val; TreeNode* left; TreeNode* right; };"]
+    : [uses("list") && "class ListNode { int val; ListNode next; }", uses("tree") && "class TreeNode { int val; TreeNode left, right; }"];
+  return notes.filter(Boolean).map((note) => `// ${note}\n`).join("");
+}
+
 export function generateNativeStarter(problem: Shape, language: "cpp" | "java"): string {
-  const spec = contractOf(problem), name = problem.name, parameters = parameterNames(problem);
+  const spec = fullContractOf(problem), name = problem.name, parameters = parameterNames(problem);
   const args = spec.params.map((type, index) => `${language === "cpp" && type.endsWith("[]") ? `${cppType[type]}&` : language === "cpp" ? cppType[type] : javaType[type]} ${parameters[index] || `arg${index}`}`).join(", ");
   const result = language === "cpp" ? cppType[spec.result] : javaType[spec.result];
-  if (language === "cpp") return `class Solution {\npublic:\n    ${result} ${name}(${args}) {\n        // Write your solution here.\n        ${spec.result === "bool" ? "return false;" : spec.result === "double" ? "return 0.0;" : spec.result === "string" ? 'return "";' : spec.result.endsWith("[]") ? "return {};" : "return 0;"}\n    }\n};`;
-  return `class Solution {\n    public ${result} ${name}(${args}) {\n        // Write your solution here.\n        ${spec.result === "bool" ? "return false;" : spec.result === "double" ? "return 0.0;" : spec.result === "string" ? 'return "";' : spec.result.endsWith("[]") ? `return new ${result.replace(/\[\]/g, "[]")}{ };` : "return 0;"}\n    }\n}`;
+  const none = language === "cpp" ? "nullptr" : "null", emptyList = language === "cpp" ? "{}" : `new ${result}{ }`;
+  const empty = spec.result === "bool" ? "false" : spec.result === "double" ? "0.0" : spec.result === "string" ? '""' : spec.result === "list" || spec.result === "tree" ? none : spec.result.endsWith("[]") ? emptyList : "0";
+  const nodes = nodeTypes(spec, language);
+  if (language === "cpp") return `${nodes}class Solution {\npublic:\n    ${result} ${name}(${args}) {\n        // Write your solution here.\n        return ${empty};\n    }\n};`;
+  return `${nodes}class Solution {\n    public ${result} ${name}(${args}) {\n        // Write your solution here.\n        return ${empty};\n    }\n}`;
 }
 
 export function generateCStarter(problem: Shape): string {
@@ -82,13 +98,27 @@ struct JP { string s; size_t i=0; void ws(){while(i<s.size()&&isspace((unsigned 
 int ji(const J&v){return stoi(v.s);} double jd(const J&v){return stod(v.s);} bool jb(const J&v){return v.s=="true";} string js(const J&v){return v.s;}
 vector<int> jai(const J&v){vector<int>o;for(auto&x:v.a)o.push_back(ji(x));return o;} vector<string> jas(const J&v){vector<string>o;for(auto&x:v.a)o.push_back(js(x));return o;} vector<vector<int>> jaai(const J&v){vector<vector<int>>o;for(auto&x:v.a)o.push_back(jai(x));return o;} vector<vector<string>> jaas(const J&v){vector<vector<string>>o;for(auto&x:v.a){vector<string>r;for(auto&y:x.a)r.push_back(js(y));o.push_back(r);}return o;}
 string qj(const string&s){string o="\"";for(char c:s){if(c=='"'||c=='\\')o+='\\';if(c=='\n')o+="\\n";else if(c=='\r')o+="\\r";else if(c=='\t')o+="\\t";else o+=c;}return o+'"';}
+struct ListNode { int val; ListNode* next; ListNode(int v=0,ListNode* n=nullptr):val(v),next(n){} };
+struct TreeNode { int val; TreeNode* left; TreeNode* right; TreeNode(int v=0,TreeNode* l=nullptr,TreeNode* r=nullptr):val(v),left(l),right(r){} };
+vector<bool> jab(const J&v){vector<bool>o;for(auto&x:v.a)o.push_back(jb(x));return o;} vector<double> jad(const J&v){vector<double>o;for(auto&x:v.a)o.push_back(jd(x));return o;}
+ListNode* jl(const J&v){ListNode head;ListNode*at=&head;for(auto&x:v.a){at->next=new ListNode(ji(x));at=at->next;}return head.next;}
+TreeNode* jt(const J&v){if(v.a.empty()||v.a[0].k=='n')return nullptr;TreeNode*root=new TreeNode(ji(v.a[0]));vector<TreeNode*>q{root};size_t i=1;for(size_t h=0;h<q.size()&&i<v.a.size();h++){if(i<v.a.size()){if(v.a[i].k!='n'){q[h]->left=new TreeNode(ji(v.a[i]));q.push_back(q[h]->left);}i++;}if(i<v.a.size()){if(v.a[i].k!='n'){q[h]->right=new TreeNode(ji(v.a[i]));q.push_back(q[h]->right);}i++;}}return root;}
+void outj(ListNode*n){size_t c=0;cout<<'[';for(;n;n=n->next){if(++c>200000){cerr<<"The returned list has a cycle.";exit(1);}if(c>1)cout<<',';cout<<n->val;}cout<<']';}
+void outj(TreeNode*root){vector<TreeNode*>q;if(root)q.push_back(root);for(size_t h=0;h<q.size();h++){if(q.size()>400000){cerr<<"The returned tree has a cycle.";exit(1);}if(q[h]){q.push_back(q[h]->left);q.push_back(q[h]->right);}}while(!q.empty()&&!q.back())q.pop_back();cout<<'[';for(size_t i=0;i<q.size();i++){if(i)cout<<',';if(q[i])cout<<q[i]->val;else cout<<"null";}cout<<']';}
 void outj(bool v){cout<<(v?"true":"false");} void outj(const string&v){cout<<qj(v);} template<class T> void outj(const T&v){cout<<v;} template<class T> void outj(const vector<T>&v){cout<<'[';for(size_t i=0;i<v.size();i++){if(i)cout<<',';outj(v[i]);}cout<<']';}
 `;
 
 const javaRuntime = String.raw`
 import java.io.*;import java.util.*;import java.lang.reflect.*;
-class JsonParser { String s; int i=0; JsonParser(String s){this.s=s;} void ws(){while(i<s.length()&&Character.isWhitespace(s.charAt(i)))i++;} Object value(){ws();char c=s.charAt(i);if(c=='['){i++;List<Object>a=new ArrayList<>();ws();while(i<s.length()&&s.charAt(i)!=']'){a.add(value());ws();if(s.charAt(i)==','){i++;ws();}else break;}i++;return a;}if(c=='"'){i++;StringBuilder b=new StringBuilder();while(i<s.length()){char x=s.charAt(i++);if(x=='"')break;if(x=='\\'&&i<s.length()){char e=s.charAt(i++);switch(e){case 'n':b.append('\n');break;case 'r':b.append('\r');break;case 't':b.append('\t');break;case 'b':b.append('\b');break;case 'f':b.append('\f');break;default:b.append(e);}}else b.append(x);}return b.toString();}int a=i;while(i<s.length()&&",]} \r\n\t".indexOf(s.charAt(i))<0)i++;String n=s.substring(a,i);if(n.equals("true"))return true;if(n.equals("false"))return false;if(n.equals("null"))return null;return n.contains(".")?Double.valueOf(n):Integer.valueOf(n);} }
+class JsonParser { String s; int i=0; JsonParser(String s){this.s=s;} void ws(){while(i<s.length()&&Character.isWhitespace(s.charAt(i)))i++;} Object value(){ws();char c=s.charAt(i);if(c=='['){i++;List<Object>a=new ArrayList<>();ws();while(i<s.length()&&s.charAt(i)!=']'){a.add(value());ws();if(s.charAt(i)==','){i++;ws();}else break;}i++;return a;}if(c=='"'){i++;StringBuilder b=new StringBuilder();while(i<s.length()){char x=s.charAt(i++);if(x=='"')break;if(x=='\\'&&i<s.length()){char e=s.charAt(i++);switch(e){case 'n':b.append('\n');break;case 'r':b.append('\r');break;case 't':b.append('\t');break;case 'b':b.append('\b');break;case 'f':b.append('\f');break;default:b.append(e);}}else b.append(x);}return b.toString();}int a=i;while(i<s.length()&&",]} \r\n\t".indexOf(s.charAt(i))<0)i++;String n=s.substring(a,i);if(n.equals("true"))return true;if(n.equals("false"))return false;if(n.equals("null"))return null;return n.matches(".*[.eE].*")?Double.valueOf(n):Integer.valueOf(n);} }
+class ListNode { int val; ListNode next; ListNode(){} ListNode(int val){this.val=val;} ListNode(int val,ListNode next){this.val=val;this.next=next;} }
+class TreeNode { int val; TreeNode left,right; TreeNode(){} TreeNode(int val){this.val=val;} TreeNode(int val,TreeNode left,TreeNode right){this.val=val;this.left=left;this.right=right;} }
 class RunnerUtil {
+static boolean[] jab(Object x){List<?>a=(List<?>)x;boolean[]r=new boolean[a.size()];for(int i=0;i<r.length;i++)r[i]=jb(a.get(i));return r;} static double[] jad(Object x){List<?>a=(List<?>)x;double[]r=new double[a.size()];for(int i=0;i<r.length;i++)r[i]=jd(a.get(i));return r;}
+static ListNode jl(Object x){ListNode head=new ListNode(),at=head;for(Object v:(List<?>)x)at=at.next=new ListNode(ji(v));return head.next;}
+static TreeNode jt(Object x){List<?>a=(List<?>)x;if(a.isEmpty()||a.get(0)==null)return null;TreeNode root=new TreeNode(ji(a.get(0)));List<TreeNode>q=new ArrayList<>();q.add(root);int i=1;for(int h=0;h<q.size()&&i<a.size();h++){Object l=a.get(i++);if(l!=null)q.add(q.get(h).left=new TreeNode(ji(l)));if(i<a.size()){Object r=a.get(i++);if(r!=null)q.add(q.get(h).right=new TreeNode(ji(r)));}}return root;}
+static List<Object> nodes(ListNode n){List<Object>o=new ArrayList<>();for(;n!=null;n=n.next){if(o.size()>200000)throw new RuntimeException("The returned list has a cycle.");o.add(n.val);}return o;}
+static List<Object> nodes(TreeNode root){List<TreeNode>q=new ArrayList<>();List<Object>o=new ArrayList<>();if(root!=null)q.add(root);for(int h=0;h<q.size();h++){if(q.size()>400000)throw new RuntimeException("The returned tree has a cycle.");TreeNode n=q.get(h);o.add(n==null?null:n.val);if(n!=null){q.add(n.left);q.add(n.right);}}while(!o.isEmpty()&&o.get(o.size()-1)==null)o.remove(o.size()-1);return o;}
 static int ji(Object x){return ((Number)x).intValue();} static double jd(Object x){return ((Number)x).doubleValue();} static boolean jb(Object x){return (Boolean)x;} static int[] jai(Object x){List<?>a=(List<?>)x;int[]r=new int[a.size()];for(int i=0;i<r.length;i++)r[i]=ji(a.get(i));return r;} static String[] jas(Object x){List<?>a=(List<?>)x;return a.toArray(new String[0]);} static int[][] jaai(Object x){List<?>a=(List<?>)x;int[][]r=new int[a.size()][];for(int i=0;i<r.length;i++)r[i]=jai(a.get(i));return r;} static String[][] jaas(Object x){List<?>a=(List<?>)x;String[][]r=new String[a.size()][];for(int i=0;i<r.length;i++){List<?>row=(List<?>)a.get(i);r[i]=row.toArray(new String[0]);}return r;} static String json(Object x){if(x==null)return "null";if(x instanceof String){String s=(String)x;return "\""+s.replace("\\","\\\\").replace("\"","\\\"").replace("\n","\\n").replace("\r","\\r").replace("\t","\\t")+"\"";}if(x instanceof Boolean||x instanceof Number)return x.toString();StringBuilder b=new StringBuilder("[");if(x instanceof Iterable){boolean f=true;for(Object y:(Iterable<?>)x){if(!f)b.append(',');f=false;b.append(json(y));}}else if(x.getClass().isArray()){for(int i=0;i<Array.getLength(x);i++){if(i>0)b.append(',');b.append(json(Array.get(x,i)));}}else return "null";return b.append(']').toString();}
 }
 `;
@@ -203,24 +233,24 @@ function cHarness(problem: Shape): string {
   return `${cRuntime}\n{{CANDIDATE_CODE}}\nint main(void){size_t cap=4000000;size_t n=0;int ch;while((ch=getchar())!=EOF&&n+1<cap)input[n++]=(char)ch;input[n]=0;pos=0;int args=value();${declarations.join("")} ${invoke}return 0;}`;
 }
 
-function javaConvert(type: PracticeValueType, index: number): string {
-  const fn: Record<PracticeValueType, string> = { int: "ji", double: "jd", bool: "jb", string: "(String)", "int[]": "jai", "string[]": "jas", "int[][]": "jaai", "string[][]": "jaas" };
+function javaConvert(type: ValueType, index: number): string {
+  const fn: Record<ValueType, string> = { "bool[]": "jab", "double[]": "jad", list: "jl", tree: "jt", int: "ji", double: "jd", bool: "jb", string: "(String)", "int[]": "jai", "string[]": "jas", "int[][]": "jaai", "string[][]": "jaas" };
   return type === "string" ? `(String)args.get(${index})` : `RunnerUtil.${fn[type]}(args.get(${index}))`;
 }
-function cppConvert(type: PracticeValueType, index: number): string {
-  const fn: Record<PracticeValueType, string> = { int: "ji", double: "jd", bool: "jb", string: "js", "int[]": "jai", "string[]": "jas", "int[][]": "jaai", "string[][]": "jaas" };
+function cppConvert(type: ValueType, index: number): string {
+  const fn: Record<ValueType, string> = { "bool[]": "jab", "double[]": "jad", list: "jl", tree: "jt", int: "ji", double: "jd", bool: "jb", string: "js", "int[]": "jai", "string[]": "jas", "int[][]": "jaai", "string[][]": "jaas" };
   return `${fn[type]}(args.a[${index}])`;
 }
 
 function nativeHarness(problem: Shape, language: "cpp" | "java"): string {
-  const spec = contractOf(problem), name = problem.name;
+  const spec = fullContractOf(problem), name = problem.name;
   if (language === "cpp") {
     const declarations=spec.params.map((type,i)=>`auto arg${i}=${cppConvert(type,i)};`).join("");
     const args = spec.params.map((_, i) => `arg${i}`).join(", ");
     return `${cppRuntime}\n{{CANDIDATE_CODE}}\nint main(){string input((istreambuf_iterator<char>(cin)),{});JP p{input};J args=p.val();${declarations}Solution solution;auto result=solution.${name}(${args});cout<<setprecision(17);outj(result);return 0;}`;
   }
   const args = spec.params.map((type, i) => javaConvert(type, i)).join(", ");
-  return `${javaRuntime}\n{{CANDIDATE_CODE}}\npublic class Main { public static void main(String[] z)throws Exception {String s=new String(System.in.readAllBytes());List<?> args=(List<?>)new JsonParser(s).value();Solution solution=new Solution();Object result=solution.${name}(${args});System.out.print(RunnerUtil.json(result));} }`;
+  return `${javaRuntime}\n{{CANDIDATE_CODE}}\npublic class Main { public static void main(String[] z)throws Exception {String s=new String(System.in.readAllBytes());List<?> args=(List<?>)new JsonParser(s).value();Solution solution=new Solution();Object result=${spec.result === "list" || spec.result === "tree" ? `RunnerUtil.nodes(solution.${name}(${args}))` : `solution.${name}(${args})`};System.out.print(RunnerUtil.json(result));} }`;
 }
 
 /** Wraps a solution at {{CANDIDATE_CODE}}: reads one JSON array of arguments and prints the JSON result. */
@@ -230,4 +260,13 @@ export function harnessFor(problem: Shape, language: CodingLanguageKey): string 
   if (language === "cpp" || language === "java") return nativeHarness(problem, language);
   if (language === "go" || language === "csharp" || language === "rust" || language === "php") return additionalHarness(problem, language);
   return null;
+}
+
+/** The candidate's code sits inside a longer program. Error messages must count lines from where it starts. */
+export function ownLines(message: string, harness: string, code: string): string {
+  const before = harness.split("{{CANDIDATE_CODE}}")[0].split("\n").length - 1, length = code.split("\n").length;
+  const own = (line: string) => { const at = Number(line) - before; return at >= 1 && at <= length ? at : null; };
+  return message
+    .replace(/\b(?:main\.c|main\.cpp|Main\.java):(\d+)(:\d+)?/g, (whole, line) => { const at = own(line); return at ? `line ${at}` : whole; })
+    .replace(/^( *)(\d+)( \|)/gm, (whole, space, line, bar) => { const at = own(line); return at ? `${space}${String(at).padStart(line.length)}${bar}` : whole; });
 }

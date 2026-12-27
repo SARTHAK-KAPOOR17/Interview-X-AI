@@ -22,4 +22,4 @@ Apply `supabase/migrations/20261225000000_system_design_foundations.sql`. The ap
 
 ## Not built
 
-**A durable queue for running code.** Run and submit still wait for the result. A queue needs a worker that is always on, which Vercel does not provide. The next step is a self-hosted Judge0, which has its own queue and workers: set `JUDGE0_API_URL` to it.
+**A durable queue for running code.** Run and submit still wait for the result. A queue needs a worker that is always on, which Vercel does not provide. The code runner in `server/code-runner` keeps a line of 200 in memory. For several runners, use a Judge0 server with its own queue: set `JUDGE0_API_URL` to it.

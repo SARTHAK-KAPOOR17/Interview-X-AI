@@ -16,6 +16,8 @@ services:
     environment:
       # Numbers for Prometheus, on a port that is not published.
       METRICS_PORT: 9464
+      # Runs C, C++ and Java. Set your own address to use a Judge0 server instead.
+      JUDGE0_API_URL: ${COMPOSE_JUDGE0_API_URL:-http://code-gateway:2358}
     # No published port: Nginx is the only way in, and the app trusts the visitor address Nginx sends.
     init: true
     restart: unless-stopped
@@ -27,6 +29,38 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:8080"
+    restart: unless-stopped
+
+  # Runs code from strangers: no way out to a network, a read-only disk, and only the rights to give each program its own user.
+  code-runner:
+    build: server/code-runner
+    image: interviewx-code-runner
+    networks: [sandbox]
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 512
+    mem_limit: 1536m
+    tmpfs:
+      - /tmp:mode=711,exec,size=512m
+      - /dev/shm:mode=755,size=1m
+    restart: unless-stopped
+
+  # The only door to the code runner. It opens from the app's side only.
+  code-gateway:
+    image: interviewx-code-runner
+    command: [node, gateway.mjs]
+    depends_on:
+      code-runner:
+        condition: service_healthy
+    networks: [default, sandbox]
+    read_only: true
+    user: node
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    ports:
+      - "127.0.0.1:${CODE_PORT:-2358}:2358"
     restart: unless-stopped
 
   # The web app does not call the two services below yet.
@@ -80,6 +114,10 @@ services:
     command: [run, /load-test.js]
     volumes:
       - ./monitoring/load-test.js:/load-test.js:ro
+
+networks:
+  sandbox:
+    internal: true
 
 volumes:
   prometheus:

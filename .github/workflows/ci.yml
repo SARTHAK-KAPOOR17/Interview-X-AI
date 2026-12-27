@@ -38,6 +38,10 @@ jobs:
       # Fails unless every container reports healthy.
       - run: docker compose --profile monitoring up --wait --wait-timeout 90
       - run: bash nginx/check.sh http://localhost:3000
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --experimental-strip-types server/code-runner/check.mjs
       - run: bash monitoring/check.sh http://localhost:3500
       - run: docker compose run --rm -v "$PWD/monitoring:/rules:ro" -w /rules --entrypoint promtool prometheus test rules alerts.test.yml
       - if: failure()
