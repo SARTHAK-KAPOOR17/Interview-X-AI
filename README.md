@@ -324,6 +324,8 @@ Prometheus collects numbers from the web app and both services every 10 seconds.
 docker compose --profile monitoring up --build   # then open http://localhost:3500
 bash monitoring/check.sh                         # test it
 docker compose run --rm load-test                # one minute of traffic from 50 users
+MODE=limit docker compose run --rm load-test     # raises the speed until it is too much
+bash scripts/check-reliability.sh                # stops the app and waits for the alert, see the file first
 ```
 
 ![Grafana dashboard during two load tests](docs/screenshots/grafana.png)
@@ -336,15 +338,29 @@ flowchart LR
     Q["Worker, with the queue"] --> P
     P --> A["8 alerts"]
     P --> G["Grafana dashboard"]
+    A --> M["Alertmanager"]
+    M -->|"app is down"| Phone["Your phone"]
     A --> G
 ```
 
 - **What is measured:** requests, errors and response times for each route, interviews, Gemini calls and tokens, refused requests, CPU, memory and event loop delay. No personal data is collected.
-- **Alerts:** app down, service down, many errors, slow pages, Gemini failing, calls paused after failures, and with the queue, dead letters and a line that does not move. They show in Grafana and Prometheus (<http://localhost:9090>). To get them by email or chat, add a contact point in Grafana.
+- **Alerts:** app down, service down, many errors, slow pages, Gemini failing, calls paused after failures, and with the queue, dead letters and a line that does not move. They show in Grafana and Prometheus (<http://localhost:9090>).
+- **Alerts on your phone:** install the free [ntfy](https://ntfy.sh) app, make up a long topic name that nobody can guess, and follow it. Set `ALERT_WEBHOOK_URL=https://ntfy.sh/your-topic?template=alertmanager` and start the monitoring again. A message arrives about a minute after the app goes down, and another when it is back. Alerts hold no personal data.
+- **Watch from outside too:** when the whole computer is off, so is its monitoring. Let an outside uptime service open `/api/health` once the app has a public address.
+- **Stopping without losing work:** the app finishes requests that have begun before it stops, and Docker waits up to 45 seconds for it. Every pull request tests this.
 - **Access:** Nginx does not pass the web app's metrics on to visitors. In Docker, Grafana opens without a login on your own computer only. To change something, log in as `admin` with the password from `GRAFANA_PASSWORD` (`admin` if it is not set).
 - **Kubernetes:** run `bash k8s/local.sh monitoring` after `up`, then open <http://localhost:3401>. The script creates a random password and prints how to read it.
 
-**Load test:** in three runs on a laptop, one copy of the web app answered 412 to 528 requests a second from 50 simultaneous users. No request failed, and 95% finished within 281 to 356 ms. The test covers pages and aptitude questions, not Supabase, Gemini or Nginx.
+**Load test:** one copy of the web app on a laptop with 12 processor threads, three runs of `MODE=limit`:
+
+| Requests a second | 95% finished within | Result |
+|---|---|---|
+| 300 | 17 to 547 ms | ok |
+| 400 | 39 to 70 ms | ok |
+| 500 | 94 to 1,576 ms | too much in one of three runs |
+| 800 | 7,291 ms (one run) | too much, 569 answered |
+
+Every request that was answered in time for the measurement succeeded: too much load made the app slow and did not cause errors. If a visitor clicks once every 10 seconds, 400 requests a second is about 4,000 visitors at the same time. The test covers pages and aptitude questions, not Supabase, Gemini or Nginx. Interviews also depend on the quota of the Gemini key.
 
 ## Configuration
 
@@ -359,6 +375,7 @@ Fill in `.env.local` to turn on the remaining features.
 | `SUPABASE_READ_URL` (optional, server only) | A read replica, see [Database](#database) |
 | `JUDGE0_API_URL`, `JUDGE0_API_KEY` | Running Java, C++ and C. `http://localhost:2358` for the code runner below, or a Judge0 server |
 | `KAFKA_BROKERS`, `REDIS_URL` | Optional: scoring in the background and shared counters, see [Queue and cache](#queue-and-cache) |
+| `ALERT_WEBHOOK_URL` | Optional: where alerts are sent, see [Monitoring](#monitoring) |
 | `SIMLI_API_KEY`, `TAVUS_API_KEY` | Optional photorealistic avatars |
 
 ### Connect Supabase

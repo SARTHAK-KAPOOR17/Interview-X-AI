@@ -49,9 +49,11 @@ monitoring)
     if docker image inspect "$i" > /dev/null 2>&1; then docker save "$i" | docker exec -i $name ctr -n k8s.io images import - > /dev/null; fi
   done
   k get secret grafana-admin > /dev/null 2>&1 || k create secret generic grafana-admin --from-literal=password="$(head -c 18 /dev/urandom | base64 | tr '+/' 'ab')" > /dev/null
+  # The address for alerts, when there is one: ALERT_WEBHOOK_URL=... bash k8s/local.sh monitoring
+  if [ -n "${ALERT_WEBHOOK_URL:-}" ]; then k create secret generic alert-url --from-literal=url="$ALERT_WEBHOOK_URL" --dry-run=client -o yaml | k apply -f - > /dev/null; fi
   tar -c monitoring | docker exec -i $name tar -x -C /tmp
   docker exec $name kubectl apply -k /tmp/monitoring
-  for d in prometheus grafana; do k rollout status deployment/$d --timeout=240s; done
+  for d in prometheus alertmanager grafana; do k rollout status deployment/$d --timeout=240s; done
   docker exec -d $name kubectl -n interviewx port-forward --address 0.0.0.0 service/grafana 3401:3000
   echo "Grafana is at http://localhost:$grafana_port. Log in as admin. To see the password:"
   echo "bash k8s/local.sh kubectl get secret grafana-admin -o go-template='{{.data.password|base64decode}}'"

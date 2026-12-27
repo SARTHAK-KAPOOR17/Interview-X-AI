@@ -14,5 +14,6 @@ ok "all three services report" "$(value 'count(count by (job) (up{job!="worker"}
 ok "web requests are counted" "$([ -n "$(value 'sum(http_request_duration_seconds_count{job="web"})')" ] && echo yes)" yes
 ok "limits start at zero" "$([ -n "$(value 'sum(interviewx_rate_limited_total)')" ] && echo yes)" yes
 ok "eight alerts are loaded" "$(get "$grafana/api/datasources/proxy/uid/prometheus/api/v1/rules" | grep -o '"type":"alerting"' | wc -l | tr -d ' ')" 8
+ok "Prometheus can send alerts on" "$(get "$grafana/api/datasources/proxy/uid/prometheus/api/v1/alertmanagers" | grep -oE '"activeAlertmanagers":\[[^]]*\]' | grep -c alertmanager:9093)" 1
 ok "the dashboard is there" "$(get -o /dev/null -w '%{http_code}' "$grafana/api/dashboards/uid/interviewx")" 200
 exit $failed

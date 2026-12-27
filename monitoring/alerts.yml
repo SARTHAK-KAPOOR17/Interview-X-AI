@@ -1,4 +1,4 @@
-# Alerts show in Prometheus and Grafana. To send them to email or chat, add a contact point in Grafana or an Alertmanager.
+# Alerts show in Prometheus and Grafana. alertmanager.yml sends them on.
 groups:
   - name: interviewx
     rules:
